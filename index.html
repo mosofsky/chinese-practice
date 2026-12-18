@@ -336,6 +336,7 @@
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pair button{min-height:48px;margin:0}textarea{width:100%;font:16px ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px}dialog{width:min(420px,calc(100vw - 24px));max-width:none!important}dialog .big{margin-top:8px}
 @media(max-width:620px){.row{display:grid;grid-template-columns:44px 1fr}.row .num{grid-row:1/span 2}}
 .left{position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));text-align:center;background:#fff;border-top:1px solid var(--line)}
+#paces{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0 4px}#paces th{color:var(--soft);font-weight:400;font-size:12px}#paces th,#paces td{padding:6px 2px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}#paces :is(th,td):first-child{text-align:left}#paces small{display:block;font-size:12px;color:var(--soft);white-space:nowrap}
 #filter{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 14px;max-width:460px}
 #filter button{border:1px solid var(--line);border-radius:10px;min-height:48px;padding:2px;background:#fff;font-weight:600;line-height:1.2}
 #filter .f1{background:var(--c1)}#filter .f2{background:var(--c2)}#filter .f3{background:var(--c3);color:#fff}#filter .f4{background:var(--c4);color:#fff}
@@ -418,13 +419,14 @@
       <div class="pair"><button id="paste" class="plain">Load pasted JSON</button><button id="upload" class="plain">Upload JSON file</button></div>
       <input id="file" type="file" accept=".json,application/json,text/plain" hidden>
       <p id="dataNote" role="status"></p>
+      <table id="paces"></table>
       <p id="version" class="note"></p>
       <button id="close" class="big">Close</button>
     </dialog>
     
     <script>
 {
-const APP = "chinese-practice", VERSION = "2.4.0", BUILT_IN = [
+const APP = "chinese-practice", VERSION = "2.5.0", BUILT_IN = [
 {"id": "6bfdb12c29", "island": "Chocolate 2", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
 {"id": "abf2b76a54", "island": "Chocolate 2", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
 {"id": "ffee34faa3", "island": "Chocolate 2", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
@@ -548,6 +550,30 @@ function memory(old, days, score) {   // old = null on the first review; days = 
 }
 const daysUntil90 = stability => within(Math.round(stability), 1, 36500);
 const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+/* ---------- adapting to this learner, one number per island ----------
+   pace = how long this learner remembers the island's sentences, as a multiple of the FSRS-6 average: at pace 2, two days count as one.
+   It is the most likely value given every review so far (maximum likelihood, like FSRS's own optimizer), held near 1 while reviews are few.
+   SPREAD is how much real learners differ: the standard deviation of log(pace) over the 9,999 learners fitted in
+   github.com/open-spaced-repetition/srs-benchmark (result/FSRS-6-short.jsonl) is about 1. */
+const SPREAD = 1;
+function replay(r, pace) {   // a card's memory now, and for each review on a later day: the chance of recall, and whether it was recalled
+  let state = r.start ? { stability: r.start.stability, difficulty: r.start.difficulty } : null, last = r.start?.last; const seen = [];
+  for (const [date, score] of r.history) {
+    const days = state ? Math.max(0, gap(last, date)) / pace : 0;
+    if (days > 0) seen.push([(1 + (0.9 ** (-1 / W[20]) - 1) * days / state.stability) ** -W[20], score > 1]);
+    state = memory(state, days, score); last = date;
+  }
+  return { state, seen };
+}
+function deckPace(name, cards = store.sentences.filter(s => s.island === name).map(s => store.review[s.id]).filter(Boolean)) {
+  const seen = pace => cards.flatMap(r => replay(r, pace).seen), basic = seen(1), n = basic.length;
+  const fit = x => seen(Math.exp(x)).reduce((sum, [p, ok]) => sum + Math.log(Math.max(1e-12, ok ? p : 1 - p)), -x * x / (2 * SPREAD ** 2));
+  if (!n) return { pace: 1, n };
+  let low = -7, high = 7; while (high - low > 0.002) { const a = low + (high - low) / 3, b = high - (high - low) / 3; fit(a) < fit(b) ? low = a : high = b; }
+  const x = (low + high) / 2, h = 0.1, error = 1 / Math.sqrt(Math.max(1 / SPREAD ** 2 / 4, (2 * fit(x) - fit(x - h) - fit(x + h)) / h ** 2));
+  return { pace: Math.exp(x), n, low: Math.exp(x - 1.96 * error), high: Math.exp(x + 1.96 * error),
+    recalled: basic.filter(([, ok]) => ok).length / n, expected: basic.reduce((sum, [p]) => sum + p, 0) / n };
+}
 /* ---------- the data: one JSON document holds the sentences, scores, review dates and settings ----------
    The browser's storage, Copy and Download all use this same format. meta.version is the version of the app that wrote it. */
 const known = x => x && typeof x === "object" && !Array.isArray(x), PHASES = ["immerse", "activate"];
@@ -573,11 +599,13 @@ function fromJson(d) {
     for (const p of PHASES) if ([1, 2, 3, 4].includes(s.scores?.[p])) (next.scores[s.id] ??= {})[p] = s.scores[p];
     const r = s.review;
     if (known(r) && date(r.due)) {
-      if (date(r.last) && r.stability >= 0.001 && r.stability <= 36500 && r.difficulty >= 1 && r.difficulty <= 10) next.review[s.id] = { due: r.due, last: r.last, stability: r.stability, difficulty: r.difficulty };
-      else if (r.days >= 1 && !(early && r.days === 1 && r.due > day())) {   // before 2.4.0 only the gap was kept: use it as the stability, with the difficulty of a first Good
-        const last = new Date(Date.parse(r.due) - Math.round(r.days) * 864e5).toISOString().slice(0, 10);
-        next.review[s.id] = { due: r.due, last, stability: Math.min(r.days, 36500), difficulty: firstDifficulty(3) };
-      } else next.review[s.id] = { due: early || r.due > day() ? day() : r.due };   // not reviewed yet
+      const start = (last, stability, difficulty) => date(last) && stability >= 0.001 && stability <= 36500 && difficulty >= 1 && difficulty <= 10 ? { last, stability, difficulty } : null;
+      const history = (Array.isArray(r.history) ? r.history : []).filter(h => Array.isArray(h) && date(h[0]) && [1, 2, 3, 4].includes(h[1])).map(h => [h[0], h[1]]);
+      const from = r.start ? start(r.start.last, r.start.stability, r.start.difficulty) : start(r.last, r.stability, r.difficulty);   // 2.4.0 kept the memory but no history
+      if (history.length || from) next.review[s.id] = { due: r.due, ...(from && { start: from }), history };
+      else if (r.days >= 1 && !(early && r.days === 1 && r.due > day()))   // before 2.4.0 only the gap was kept: use it as the stability, with the difficulty of a first Good
+        next.review[s.id] = { due: r.due, start: { last: new Date(Date.parse(r.due) - Math.round(r.days) * 864e5).toISOString().slice(0, 10), stability: Math.min(r.days, 36500), difficulty: firstDifficulty(3) }, history };
+      else next.review[s.id] = { due: early || r.due > day() ? day() : r.due, history };   // not reviewed yet
     }
   });
   if (!rows.length) throw Error("That JSON has no sentences in it.");
@@ -647,12 +675,13 @@ function relist() { const was = playing; stop(); list(arrange(selected)); if (wa
 /* ---------- scores ---------- */
 function setScore(id, p, n) {
   (store.scores[id] ??= {})[p] = n;
-  if (p === "activate" && n >= 3) store.review[id] ??= { due: day() };   // first review the same day
+  if (p === "activate" && n >= 3) store.review[id] ??= { due: day(), history: [] };   // first review the same day
   persist();
 }
 function grade(id, n) {   // Forgot comes back today; otherwise the card waits until its chance of recall falls to 90%
-  const old = store.review[id], today = day(), next = memory(old.last ? old : null, old.last ? Math.max(0, gap(old.last, today)) : 0, n);
-  store.review[id] = { due: day(n === 1 ? 0 : daysUntil90(next.stability)), last: today, ...next }; persist();
+  const r = store.review[id]; r.history.push([day(), n]);
+  const pace = deckPace(store.sentences.find(s => s.id === id).island).pace;
+  r.due = day(n === 1 ? 0 : daysUntil90(pace * replay(r, pace).state.stability)); persist();
 }
 function squares(s) {
   const box = make("div", "score"), now = points(s.id, phase);
@@ -796,7 +825,14 @@ function loadJson(text) {
   if (scored(store) && waiting !== text) { waiting = text; return note(`This replaces what is here (${store.sentences.length} sentences, ${scored(store)} with scores) with ${about}. Tap Load pasted JSON to confirm.`); }
   waiting = null; store = next; persist(); showData(); $("json").value = ""; note(`Loaded ${about}${d.meta ? "" : `, and updated the JSON to version ${VERSION}`}.`);
 }
-$("dataButton").onclick = () => { stop(); waiting = null; note(""); $("dialog").showModal(); };
+function paces() {
+  const percent = x => Math.round(100 * x) + "%", times = x => x < 1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : String(Math.round(x)), row = (tag, cells) => { const r = make("tr"); r.append(...cells.map(c => make(tag, "", c))); return r; };
+  $("paces").replaceChildren(row("th", ["Island", "Reviews", "Recalled", "Expected", "Gaps"]), ...[...new Set(store.sentences.map(s => s.island))].map(name => {
+    const d = deckPace(name), r = row("td", [name, d.n, d.n ? percent(d.recalled) : "–", d.n ? percent(d.expected) : "–", times(d.pace) + "×"]);
+    if (d.n) r.lastChild.append(make("small", "", `${times(d.low)} to ${times(d.high)}`)); return r;
+  }));
+}
+$("dataButton").onclick = () => { stop(); waiting = null; note(""); paces(); $("dialog").showModal(); };
 $("close").onclick = () => $("dialog").close();
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(dump()); note("Copied."); } catch { $("json").value = dump(); $("json").select(); note("Copying was blocked. The JSON is in the box: select all and copy it."); } };
 $("paste").onclick = () => $("json").value.trim() ? loadJson($("json").value) : note("Paste the JSON into the box first.");
