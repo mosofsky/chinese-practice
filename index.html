@@ -408,7 +408,7 @@
     
     <script>
 {
-const APP = "chinese-practice", VERSION = "2.1.0", BUILT_IN = [
+const APP = "chinese-practice", VERSION = "2.1.1", BUILT_IN = [
 {"id": "6bfdb12c29", "island": "Chocolate 2", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
 {"id": "abf2b76a54", "island": "Chocolate 2", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
 {"id": "ffee34faa3", "island": "Chocolate 2", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
@@ -573,30 +573,12 @@ const speak = (s, lang) => new Promise(done => {
   synth.speak(u);
 });
 const wait = sec => new Promise(done => { const t = setTimeout(() => done(true), sec * 1000); finish = () => { clearTimeout(t); done(false); }; });
-/* An iPhone suspends a page when it locks, unless the page is playing sound. So while the list plays, a hum far too quiet
-   to hear, made here in a few lines, plays under the voice. It also puts the sentence and its buttons on the lock screen. */
-const hum = new Audio(); let humAsked = 0;
-{
-  const n = 8000 * 2, v = new DataView(new ArrayBuffer(44 + n * 2)), text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
-  text(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); text(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, "data"); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i % 40 < 20 ? 1 : -1, true);
-  hum.src = URL.createObjectURL(new Blob([v], { type: "audio/wav" })); hum.loop = true;
-}
-try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
-const humOn = () => hum.play().catch(e => console.warn("background sound: " + e.name));
-hum.onpause = () => { if (playing && Date.now() - humAsked > 1000) { humAsked = Date.now(); humOn(); } };   // the voice starting can pause it
 function show(on) {
-  playing = on; on ? humOn() : hum.pause(); $("play").textContent = on ? "■" : "▶"; $("play").setAttribute("aria-label", on ? "Stop" : "Play");
-  if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : "paused";
+  playing = on; $("play").textContent = on ? "■" : "▶"; $("play").setAttribute("aria-label", on ? "Stop" : "Play");
 }
 function hush() { run++; synth?.cancel(); finish?.(false); finish = null; }
 function stop() { hush(); show(false); }
 function mark() { document.querySelectorAll(".row").forEach(r => r.classList.toggle("on", r.dataset.id === selected)); if (playing) document.querySelector(".row.on")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
-function caption(s) {   // what the lock screen shows
-  if (navigator.mediaSession && self.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: phase === "activate" ? s.en : s.zh, artist: phase === "activate" ? "Say it in Chinese" : s.en,
-    album: "Chinese practice", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "512x512", type: "image/png" }] });
-}
 async function play(id) {   // from this card to the end of the list, then round again
   hush(); const me = run; failures = 0; show(true);
   for (let i = order.indexOf(id); ; i++) {
@@ -604,7 +586,7 @@ async function play(id) {   // from this card to the end of the list, then round
       const ids = arrange(null, order.at(-1)); if (stale || ids.some((x, n) => x !== order[n])) list(ids); stale = false; i = 0;
       if (!ids.length) { stop(); toast("No sentences left with those scores."); return; }
     }
-    const s = store.sentences.find(x => x.id === order[i]); selected = s.id; mark(); caption(s);
+    const s = store.sentences.find(x => x.id === order[i]); selected = s.id; mark();
     for (let n = 0; n < +$("repeat").value; n++) {
       if (phase === "activate") {   // English, time to say it, then the Chinese
         reveal(s.id, false); await speak(s, "en"); if (me !== run) return;
@@ -617,10 +599,7 @@ async function play(id) {   // from this card to the end of the list, then round
 }
 const from = () => order.includes(selected) ? selected : order[0];
 const toggle = () => playing ? stop() : order.length && play(from());
-const skip = by => order.length && play(order[(order.indexOf(from()) + by + order.length) % order.length]);
 function relist() { const was = playing; stop(); list(arrange(selected)); if (was && order.length) play(from()); }
-if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => playing || toggle(), pause: () => playing && stop(), nexttrack: () => skip(1), previoustrack: () => skip(-1) })) try { navigator.mediaSession.setActionHandler(k, f); } catch {}
-
 /* ---------- scores ---------- */
 function setScore(id, p, n) {
   (store.scores[id] ??= {})[p] = n;
