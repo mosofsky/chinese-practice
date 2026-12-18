@@ -423,7 +423,7 @@
     
     <script>
 {
-const APP = "chinese-practice", VERSION = "2.3.1", BUILT_IN = [
+const APP = "chinese-practice", VERSION = "2.3.2", BUILT_IN = [
 {"id": "6bfdb12c29", "island": "Chocolate 2", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
 {"id": "abf2b76a54", "island": "Chocolate 2", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
 {"id": "ffee34faa3", "island": "Chocolate 2", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
@@ -693,8 +693,8 @@ function list(ids) {
   $("main").replaceChildren(pool().length ? filters() : make("p", "note", "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
   if (pool().length && !rows.length) $("main").append(make("p", "note", "No sentences have the scores you picked."));
   rows.forEach((s, i) => {
-    const row = make("div", "row"), num = make("button", "num", i + 1), text = make(phase === "activate" ? "button" : "div", "text"); row.dataset.id = s.id;
-    num.setAttribute("aria-label", "Play from sentence " + (i + 1)); num.onclick = () => playing && selected === s.id ? stop() : play(s.id);
+    const row = make("div", "row"), num = make("button", "num", rows.length - i), text = make(phase === "activate" ? "button" : "div", "text"); row.dataset.id = s.id;
+    num.setAttribute("aria-label", "Play from here, " + (rows.length - i) + " left"); num.onclick = () => playing && selected === s.id ? stop() : play(s.id);
     fill(text, s); text.onclick = () => { if (phase === "activate") reveal(s.id, !open.has(s.id)); if (!playing) { selected = s.id; mark(); } };
     row.append(num, text, squares(s)); $("main").append(row);
   });
