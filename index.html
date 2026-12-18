@@ -423,7 +423,7 @@
     
     <script>
 {
-const APP = "chinese-practice", VERSION = "2.3.0", BUILT_IN = [
+const APP = "chinese-practice", VERSION = "2.3.1", BUILT_IN = [
 {"id": "6bfdb12c29", "island": "Chocolate 2", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
 {"id": "abf2b76a54", "island": "Chocolate 2", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
 {"id": "ffee34faa3", "island": "Chocolate 2", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
@@ -690,9 +690,7 @@ function tapEye() {
 function reveal(id, on) { on ? open.add(id) : open.delete(id); const t = document.querySelector(`.row[data-id="${id}"] .text`); if (t) fill(t, store.sentences.find(s => s.id === id)); }
 function list(ids) {
   const rows = ids.map(id => store.sentences.find(s => s.id === id)); order = ids;
-  $("main").replaceChildren(make("p", "note", phase === "immerse" ? "Listen and read. Score 3 or 4 to make a sentence available in Activate."
-    : pool().length ? "Say the Chinese, then tap the sentence or the eye to check. Score 3 or 4 to add it to your daily review." : "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
-  if (pool().length) $("main").append(make("p", "label", "Show only these scores"), filters());
+  $("main").replaceChildren(pool().length ? filters() : make("p", "note", "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
   if (pool().length && !rows.length) $("main").append(make("p", "note", "No sentences have the scores you picked."));
   rows.forEach((s, i) => {
     const row = make("div", "row"), num = make("button", "num", i + 1), text = make(phase === "activate" ? "button" : "div", "text"); row.dataset.id = s.id;
