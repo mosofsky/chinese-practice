@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chinese practice</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chinese">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+    <style>
+      :root {
+        --c1: #c9ebe3;
+        --c2: #7fd1c2;
+        --c3: #1fb5a0;
+        --c4: #12806f;
+        --main: #14a38f;
+        --tint: #dceeed;
+        --ink: #16213a;
+        --soft: #56617a;
+        --line: #e1e7f0;
+        --blue: #0b74ee;
+      }
+      body.activate {
+        --c1: #ffe0c4;
+        --c2: #ffab66;
+        --c3: #ee6b17;
+        --c4: #7c310a;
+        --main: #e8640f;
+        --tint: #f7e6de;
+      }
+      body.review {
+        --c1: #cfe2fc;
+        --c2: #82b4f5;
+        --c3: #0b74ee;
+        --c4: #083f86;
+        --main: #0b66d4;
+        --tint: #e0ecfb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f8fc;
+        color: var(--ink);
+        font:
+          16px/1.45 -apple-system,
+          "PingFang SC",
+          system-ui,
+          sans-serif;
+        padding-bottom: 104px;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      .bar {
+        max-width: 940px;
+        margin: auto;
+        padding: 10px 16px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .tabs {
+        display: flex;
+        background: #eef3fa;
+        border-radius: 12px;
+        padding: 4px;
+        flex: 1 1 300px;
+        max-width: 460px;
+      }
+      .tabs button {
+        flex: 1;
+        border: 0;
+        background: none;
+        border-radius: 9px;
+        min-height: 42px;
+        padding: 0 8px;
+        color: var(--soft);
+      }
+      .tabs button[aria-selected="true"] {
+        background: var(--main);
+        color: #fff;
+        font-weight: 600;
+      }
+      .bar select,
+      .plain {
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 10px;
+        min-height: 42px;
+        padding: 0 10px;
+      }
+      main {
+        max-width: 940px;
+        margin: auto;
+        padding: 14px 16px;
+      }
+      .note {
+        color: var(--soft);
+        margin: 2px 0 12px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 20px 0 8px;
+        color: var(--soft);
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        margin-bottom: 8px;
+        overflow: hidden;
+      }
+      .row.on {
+        background: var(--tint);
+        border-color: var(--main);
+      }
+      .num {
+        border: 0;
+        background: #eef5fe;
+        color: var(--blue);
+        font-weight: 700;
+        width: 52px;
+        flex: none;
+      }
+      .text {
+        flex: 1;
+        padding: 12px 14px;
+        min-width: 0;
+        border: 0;
+        background: none;
+        text-align: left;
+      }
+      .zh {
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .py {
+        color: #3e4964;
+      }
+      .en {
+        color: var(--soft);
+      }
+      .activate .en {
+        color: var(--ink);
+        font-size: 18px;
+      }
+      .score {
+        display: flex;
+        align-items: center;
+        padding: 0 8px;
+        flex: none;
+      }
+      .score button {
+        border: 0;
+        background: none;
+        width: 36px;
+        height: 44px;
+        padding: 5px 3px;
+      }
+      .score i {
+        display: block;
+        width: 100%;
+        height: 30px;
+        border-radius: 7px;
+        background: #f0f4fb;
+        border: 1px solid #d5deeb;
+      }
+      .score .f1 {
+        background: var(--c1);
+      }
+      .score .f2 {
+        background: var(--c2);
+      }
+      .score .f3 {
+        background: var(--c3);
+      }
+      .score .f4 {
+        background: var(--c4);
+      }
+      footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border-top: 1px solid var(--line);
+      }
+      footer .bar {
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      .play {
+        background: var(--blue);
+        color: #fff;
+        border: 0;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        font-size: 22px;
+        flex: none;
+      }
+      footer label {
+        font-size: 13px;
+        color: var(--soft);
+        display: grid;
+        gap: 2px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 32px 22px;
+        text-align: center;
+        max-width: 620px;
+        margin: 24px auto;
+      }
+      .card .en {
+        font-size: 24px;
+        color: var(--ink);
+      }
+      .card .zh {
+        font-size: 32px;
+        margin-top: 20px;
+      }
+      .card .py {
+        font-size: 18px;
+      }
+      .big {
+        background: var(--main);
+        color: #fff;
+        border: 0;
+        border-radius: 12px;
+        min-height: 50px;
+        padding: 0 26px;
+        margin-top: 24px;
+        font-weight: 600;
+      }
+      .grades {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 24px;
+      }
+      .grades button {
+        border: 0;
+        border-radius: 12px;
+        min-height: 64px;
+        padding: 6px 2px;
+        line-height: 1.25;
+      }
+      .grades small {
+        display: block;
+        font-size: 13px;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 112px;
+        transform: translateX(-50%);
+        background: #16213a;
+        color: #fff;
+        border-radius: 10px;
+        padding: 10px 16px;
+        z-index: 5;
+        max-width: 90vw;
+      }
+      dialog {
+        border: 0;
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+        max-width: 340px;
+      }
+      dialog img {
+        width: 220px;
+        height: 220px;
+        image-rendering: pixelated;
+      }
+      dialog a {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 620px) {
+        .row {
+          flex-wrap: wrap;
+        }
+        .text {
+          flex-basis: calc(100% - 60px);
+        }
+        .num {
+          width: 44px;
+        }
+        .score {
+          width: 100%;
+          justify-content: flex-end;
+          padding: 0 8px 6px;
+        }
+        .score button {
+          width: 48px;
+        }
+        .zh {
+          font-size: 22px;
+        }
+        #phone {
+          display: none;
+        }
+      }
+    :root{color-scheme:light}.card .plain{margin-top:14px}.g1{background:var(--c1)}.g2{background:var(--c2)}.g3{background:var(--c3);color:#fff}.g4{background:var(--c4);color:#fff}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pair button{min-height:48px;margin:0}textarea{width:100%;font:16px ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px}dialog{width:min(420px,calc(100vw - 24px));max-width:none!important}dialog .big{margin-top:8px}
+@media(max-width:620px){.row{display:grid;grid-template-columns:44px 1fr}.row .num{grid-row:1/span 2}}
+</style>
+  </head>
+  <body class="immerse">
+    <header>
+      <div class="bar">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-phase="immerse">Immerse</button>
+          <button role="tab" data-phase="activate">Activate</button>
+          <button role="tab" data-phase="review">Review</button>
+        </div>
+        <select id="island" aria-label="Language island"></select>
+        <button id="dataButton" class="plain">Data</button>
+        
+      </div>
+    </header>
+    <main id="main"></main>
+    <footer id="player">
+      <div class="bar">
+        <button id="play" class="play" aria-label="Play">▶</button>
+        <label
+          >Speed<select id="rate">
+            <option>0.6</option>
+            <option>0.7</option>
+            <option selected>0.8</option>
+            <option>0.9</option>
+            <option>1</option>
+          </select></label
+        >
+        <label
+          >Pause<select id="pause">
+            <option value="0.5">0.5 s</option>
+            <option value="1">1 s</option>
+            <option value="2">2 s</option>
+            <option value="4">4 s</option>
+          </select></label
+        >
+        <label
+          >Repeat<select id="repeat">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+            <option value="5">5×</option>
+            <option value="10" selected>10×</option>
+          </select></label
+        >
+        <label
+          >Order<select id="order">
+            <option value="">In order</option>
+            <option value="1">Shuffled</option>
+          </select></label
+        >
+      </div>
+    </footer>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="dialog" aria-label="Your scores as JSON">
+      <p>Your scores are saved only in this browser. To move them, copy or download them here, then paste or upload them on the other device.</p>
+      <div class="pair"><button id="copy" class="plain">Copy JSON</button><button id="download" class="plain">Download JSON</button></div>
+      <textarea id="json" rows="5" aria-label="JSON to load" placeholder="Paste JSON here"></textarea>
+      <div class="pair"><button id="paste" class="plain">Load pasted JSON</button><button id="upload" class="plain">Upload JSON file</button></div>
+      <input id="file" type="file" accept=".json,application/json,text/plain" hidden>
+      <p id="dataNote" role="status"></p>
+      <button id="close" class="big">Close</button>
+    </dialog>
+    
+    <script>
+{
+const DATA = [
+{"id": "6bfdb12c29", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
+{"id": "abf2b76a54", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
+{"id": "ffee34faa3", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
+{"id": "4366fb82c6", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "我第一次做的巧克力，是给我妈妈的礼物。", "py": "Wǒ dì yī cì zuò de qiǎokèlì, shì gěi wǒ māma de lǐwù.", "en": "The first chocolate I made was a gift for my mom."},
+{"id": "a8778133c6", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "我在美国教过巧克力课。", "py": "Wǒ zài Měiguó jiāo guo qiǎokèlì kè.", "en": "I've taught chocolate classes in America."},
+{"id": "7285b0e194", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "有时候我很想开一家巧克力店。", "py": "Yǒu shíhou wǒ hěn xiǎng kāi yì jiā qiǎokèlì diàn.", "en": "Sometimes I really want to open a chocolate shop."},
+{"id": "bfb6eec8ac", "island": "Chocolate 2", "group": "You're choosing chocolate in a shop", "zh": "我喜欢八十五趴的黑巧克力。", "py": "Wǒ xǐhuan bāshíwǔ pā de hēi qiǎokèlì.", "en": "I like 85% dark chocolate."},
+{"id": "4ca3f0d0f3", "island": "Chocolate 2", "group": "You're choosing chocolate in a shop", "zh": "我不喜欢太甜的巧克力。", "py": "Wǒ bù xǐhuan tài tián de qiǎokèlì.", "en": "I don't like chocolate that's too sweet."},
+{"id": "1aefedad8b", "island": "Chocolate 2", "group": "You're choosing chocolate in a shop", "zh": "有的黑巧克力也有牛奶，所以我要看成分。", "py": "Yǒu de hēi qiǎokèlì yě yǒu niúnǎi, suǒyǐ wǒ yào kàn chéngfèn.", "en": "Some dark chocolate has milk too, so I have to check the ingredients."},
+{"id": "15017bf66d", "island": "Chocolate 2", "group": "You're choosing chocolate in a shop", "zh": "我喜欢的Ruta巧克力里面有海盐。", "py": "Wǒ xǐhuan de Ruta qiǎokèlì lǐmiàn yǒu hǎiyán.", "en": "The Ruta chocolate I like has sea salt in it."},
+{"id": "5a64e689c9", "island": "Chocolate 2", "group": "Someone asks about your favorite chocolate", "zh": "Alegio有一种巧克力没有糖，只有可可。", "py": "Alegio yǒu yì zhǒng qiǎokèlì méiyǒu táng, zhǐyǒu kěkě.", "en": "Alegio has a chocolate with no sugar, only cacao."},
+{"id": "678c48d21f", "island": "Chocolate 2", "group": "Someone asks about your favorite chocolate", "zh": "Alegio的巧克力很黑，但是不苦。", "py": "Alegio de qiǎokèlì hěn hēi, dànshì bù kǔ.", "en": "Alegio's chocolate is very dark, but not bitter."},
+{"id": "31dea67b46", "island": "Chocolate 2", "group": "Someone asks about your favorite chocolate", "zh": "我喜欢Alegio，因为巧克力很滑顺。", "py": "Wǒ xǐhuan Alegio, yīnwèi qiǎokèlì hěn huáshùn.", "en": "I like Alegio because the chocolate is smooth."},
+{"id": "a3069f5c47", "island": "Chocolate 2", "group": "Someone says dark chocolate is too bitter", "zh": "很多人没吃过很黑的巧克力，就觉得太苦。", "py": "Hěn duō rén méi chī guo hěn hēi de qiǎokèlì, jiù juéde tài kǔ.", "en": "Many people have never tried very dark chocolate, but assume it's too bitter."},
+{"id": "7ab924a52f", "island": "Chocolate 2", "group": "Someone says dark chocolate is too bitter", "zh": "一百趴的巧克力不甜，很多人不喜欢。", "py": "Yìbǎi pā de qiǎokèlì bù tián, hěn duō rén bù xǐhuan.", "en": "100% chocolate isn't sweet, so many people don't like it."},
+{"id": "77a6ab7158", "island": "Chocolate 2", "group": "Someone says dark chocolate is too bitter", "zh": "很多巧克力很甜，但是可可本身不甜。", "py": "Hěn duō qiǎokèlì hěn tián, dànshì kěkě běnshēn bù tián.", "en": "A lot of chocolate is sweet, but cacao itself isn't."},
+{"id": "7376b159b4", "island": "Chocolate 2", "group": "Someone says dark chocolate is too bitter", "zh": "黑巧克力跟黑咖啡都有点苦。", "py": "Hēi qiǎokèlì gēn hēi kāfēi dōu yǒudiǎn kǔ.", "en": "Dark chocolate and black coffee are both a little bitter."},
+{"id": "7ec4b54b8d", "island": "Chocolate 2", "group": "Someone offers you coffee, or loves coffee", "zh": "有时候我不喝咖啡，吃黑巧克力就好。", "py": "Yǒu shíhou wǒ bù hē kāfēi, chī hēi qiǎokèlì jiù hǎo.", "en": "Sometimes I skip coffee and just have dark chocolate."},
+{"id": "62c1219057", "island": "Chocolate 2", "group": "Someone offers you coffee, or loves coffee", "zh": "咖啡豆要烘，可可豆也要烘。", "py": "Kāfēi dòu yào hōng, kěkě dòu yě yào hōng.", "en": "Coffee beans need roasting, and so do cacao beans."},
+{"id": "1be7832fdc", "island": "Chocolate 2", "group": "Someone offers you coffee, or loves coffee", "zh": "可可跟咖啡一样，每个产地的味道都不一样。", "py": "Kěkě gēn kāfēi yíyàng, měi ge chǎndì de wèidào dōu bù yíyàng.", "en": "Cacao is like coffee: every origin tastes different."},
+{"id": "45af124e20", "island": "Chocolate 2", "group": "Someone offers you coffee, or loves coffee", "zh": "我想用三种烘焙度做一种巧克力。", "py": "Wǒ xiǎng yòng sān zhǒng hōngbèi dù zuò yì zhǒng qiǎokèlì.", "en": "I want to make one chocolate with three roast levels."},
+{"id": "35a745ae9f", "island": "Chocolate 2", "group": "You're tasting chocolate from different places", "zh": "厄瓜多的可可，味道最像巧克力。", "py": "Èguāduō de kěkě, wèidào zuì xiàng qiǎokèlì.", "en": "Ecuador's cacao tastes the most like chocolate."},
+{"id": "0fd1c0bed7", "island": "Chocolate 2", "group": "You're tasting chocolate from different places", "zh": "马达加斯加的可可有水果味。", "py": "Mǎdájiāsījiā de kěkě yǒu shuǐguǒ wèi.", "en": "Madagascar's cacao tastes fruity."},
+{"id": "9e2e9da927", "island": "Chocolate 2", "group": "You're tasting chocolate from different places", "zh": "我吃过秘鲁的可可，有坚果味。", "py": "Wǒ chī guo Bìlǔ de kěkě, yǒu jiānguǒ wèi.", "en": "I've had cacao from Peru, and it tastes nutty."},
+{"id": "a9777faa72", "island": "Chocolate 2", "group": "You're tasting chocolate from different places", "zh": "好的巧克力很脆。", "py": "Hǎo de qiǎokèlì hěn cuì.", "en": "Good chocolate is crisp."},
+{"id": "72f47a4650", "island": "Chocolate 2", "group": "You're tasting chocolate from different places", "zh": "听声音就知道巧克力好不好。", "py": "Tīng shēngyīn jiù zhīdào qiǎokèlì hǎo bù hǎo.", "en": "You can tell if chocolate is good just by the sound."},
+{"id": "b9d13ee556", "island": "Chocolate 2", "group": "You're tasting chocolate from different places", "zh": "好的巧克力，在嘴里才融化。", "py": "Hǎo de qiǎokèlì, zài zuǐ lǐ cái rónghuà.", "en": "Good chocolate doesn't melt until it's in your mouth."},
+{"id": "68b8bcaf17", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "我想去屏东看可可。", "py": "Wǒ xiǎng qù Píngdōng kàn kěkě.", "en": "I want to go to Pingtung to see the cacao."},
+{"id": "19b95b5cd9", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "台湾离赤道很远，但是可以种可可。", "py": "Táiwān lí chìdào hěn yuǎn, dànshì kěyǐ zhòng kěkě.", "en": "Taiwan is far from the equator, but it can grow cacao."},
+{"id": "e1159570aa", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "很多国家做巧克力，但是不种可可。", "py": "Hěn duō guójiā zuò qiǎokèlì, dànshì bú zhòng kěkě.", "en": "Many countries make chocolate but don't grow cacao."},
+{"id": "b967f87b24", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "新鲜的可可果没有巧克力的味道。", "py": "Xīnxiān de kěkě guǒ méiyǒu qiǎokèlì de wèidào.", "en": "Fresh cacao fruit doesn't taste like chocolate."},
+{"id": "fb76a8d6b4", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "我在多明尼加吃过可可果。", "py": "Wǒ zài Duōmíngníjiā chī guo kěkě guǒ.", "en": "I've eaten cacao fruit in the Dominican Republic."},
+{"id": "e9b08987bf", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "可可豆要发酵，才有巧克力的味道。", "py": "Kěkě dòu yào fājiào, cái yǒu qiǎokèlì de wèidào.", "en": "Cacao beans have to be fermented before they taste like chocolate."},
+{"id": "484640cfce", "island": "Chocolate 2", "group": "Someone tells you Taiwan grows cacao", "zh": "有的可可豆，味道很像豌豆仁。", "py": "Yǒu de kěkě dòu, wèidào hěn xiàng wāndòurén.", "en": "Some cacao beans taste a lot like peas."},
+{"id": "3ffb7d2b8e", "island": "Chocolate 2", "group": "Someone brings up Dubai, ruby or white chocolate", "zh": "全素的杜拜巧克力很难找到。", "py": "Quánsù de Dùbài qiǎokèlì hěn nán zhǎodào.", "en": "Vegan Dubai chocolate is hard to find."},
+{"id": "72430e4b15", "island": "Chocolate 2", "group": "Someone brings up Dubai, ruby or white chocolate", "zh": "杜拜巧克力现在很红，但是我觉得不会很久。", "py": "Dùbài qiǎokèlì xiànzài hěn hóng, dànshì wǒ juéde bú huì hěn jiǔ.", "en": "Dubai chocolate is hot right now, but I don't think it will last."},
+{"id": "7455e866c4", "island": "Chocolate 2", "group": "Someone brings up Dubai, ruby or white chocolate", "zh": "红宝石巧克力没有巧克力的味道。", "py": "Hóngbǎoshí qiǎokèlì méiyǒu qiǎokèlì de wèidào.", "en": "Ruby chocolate doesn't taste like chocolate."},
+{"id": "68a251230c", "island": "Chocolate 2", "group": "Someone brings up Dubai, ruby or white chocolate", "zh": "白巧克力也有可可，就是可可脂。", "py": "Bái qiǎokèlì yě yǒu kěkě, jiù shì kěkězhī.", "en": "White chocolate has cacao too: cacao butter."},
+{"id": "fab3945cf4", "island": "Chocolate 2", "group": "You give someone chocolate you made", "zh": "我做的巧克力没有牛奶，因为我吃全素。", "py": "Wǒ zuò de qiǎokèlì méiyǒu niúnǎi, yīnwèi wǒ chī quánsù.", "en": "The chocolate I make has no milk, because I'm vegan."},
+{"id": "2c093a7fa4", "island": "Chocolate 2", "group": "You give someone chocolate you made", "zh": "我的巧克力有点白，因为没有调温。", "py": "Wǒ de qiǎokèlì yǒudiǎn bái, yīnwèi méiyǒu tiáowēn.", "en": "My chocolate is a little white, because it isn't tempered."},
+{"id": "a92cd5df1a", "island": "Chocolate 2", "group": "You give someone chocolate you made", "zh": "我用Vitamix做巧克力，但是还是有点沙沙的。", "py": "Wǒ yòng Vitamix zuò qiǎokèlì, dànshì háishì yǒudiǎn shāshā de.", "en": "I make chocolate with a Vitamix, but it's still a little gritty."},
+{"id": "11a7a79f69", "island": "Chocolate 2", "group": "You give someone chocolate you made", "zh": "颗粒太大，巧克力就沙沙的。", "py": "Kēlì tài dà, qiǎokèlì jiù shāshā de.", "en": "If the particles are too big, the chocolate is gritty."},
+{"id": "8d87298381", "island": "Chocolate 2", "group": "Someone asks how you get rid of the grit", "zh": "我用金属滤杯做巧克力，不是做咖啡。", "py": "Wǒ yòng jīnshǔ lǜbēi zuò qiǎokèlì, bú shì zuò kāfēi.", "en": "I use a metal coffee filter to make chocolate, not coffee."},
+{"id": "fc0d25a0af", "island": "Chocolate 2", "group": "Someone asks how you get rid of the grit", "zh": "用金属滤杯，巧克力就不会沙沙的。", "py": "Yòng jīnshǔ lǜbēi, qiǎokèlì jiù bú huì shāshā de.", "en": "With a metal filter, the chocolate isn't gritty."},
+{"id": "6dab435d91", "island": "Chocolate 2", "group": "Someone asks how you get rid of the grit", "zh": "做咖啡用滤纸，做巧克力不能用。", "py": "Zuò kāfēi yòng lǜzhǐ, zuò qiǎokèlì bù néng yòng.", "en": "Filter paper is for coffee; you can't use it for chocolate."},
+{"id": "cffb339627", "island": "Chocolate 2", "group": "Someone asks how you get rid of the grit", "zh": "我觉得用滤网，巧克力还是会沙沙的。", "py": "Wǒ juéde yòng lǜwǎng, qiǎokèlì háishì huì shāshā de.", "en": "I think with a strainer, the chocolate would still be gritty."},
+{"id": "7cbd7885fa", "island": "Chocolate 2", "group": "Someone asks how you get rid of the grit", "zh": "可可要比二十微米小，才不会沙沙的。", "py": "Kěkě yào bǐ èrshí wēimǐ xiǎo, cái bú huì shāshā de.", "en": "The cacao has to be smaller than 20 microns, or it's gritty."},
+{"id": "1e1635cab2", "island": "Chocolate 2", "group": "Someone wants to make chocolate at home", "zh": "在台湾很难找到大烤箱。", "py": "Zài Táiwān hěn nán zhǎodào dà kǎoxiāng.", "en": "It's hard to find a full-size oven in Taiwan."},
+{"id": "6fa3562c97", "island": "Chocolate 2", "group": "Someone wants to make chocolate at home", "zh": "小烤箱也可以做巧克力。", "py": "Xiǎo kǎoxiāng yě kěyǐ zuò qiǎokèlì.", "en": "You can make chocolate with a toaster oven too."},
+{"id": "d4cc74e7ae", "island": "Chocolate 2", "group": "Someone wants to make chocolate at home", "zh": "做巧克力可以用气炸锅。", "py": "Zuò qiǎokèlì kěyǐ yòng qìzhàguō.", "en": "You can use an air fryer to make chocolate."},
+{"id": "f8455439b4", "island": "Chocolate 2", "group": "Someone wants to make chocolate at home", "zh": "我不知道去哪里买气炸锅。", "py": "Wǒ bù zhīdào qù nǎlǐ mǎi qìzhàguō.", "en": "I don't know where to buy an air fryer."},
+{"id": "a355baeffe", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "我觉得在台湾调温更难，因为很热。", "py": "Wǒ juéde zài Táiwān tiáowēn gèng nán, yīnwèi hěn rè.", "en": "I think tempering is harder in Taiwan because it's hot."},
+{"id": "96ddfc7b52", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "没有冷气，在台湾做巧克力很难。", "py": "Méiyǒu lěngqì, zài Táiwān zuò qiǎokèlì hěn nán.", "en": "Without air conditioning, making chocolate in Taiwan is hard."},
+{"id": "6946a055e5", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "调温要先热，再冷，再热。", "py": "Tiáowēn yào xiān rè, zài lěng, zài rè.", "en": "To temper, you go hot, then cold, then hot again."},
+{"id": "67babf9a5b", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "巧克力要先热到四十九度。", "py": "Qiǎokèlì yào xiān rè dào sìshíjiǔ dù.", "en": "First, the chocolate has to get up to 49 degrees."},
+{"id": "ba76fcc5bf", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "热了以后，巧克力要降到二十八度。", "py": "Rè le yǐhòu, qiǎokèlì yào jiàng dào èrshíbā dù.", "en": "After it's hot, the chocolate has to come down to 28 degrees."},
+{"id": "2a8880cee5", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "冷了以后，巧克力要再热到三十二度。", "py": "Lěng le yǐhòu, qiǎokèlì yào zài rè dào sānshí'èr dù.", "en": "After it's cooled, the chocolate has to go back up to 32 degrees."},
+{"id": "998e268b9b", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "调温很难，因为温度不能错。", "py": "Tiáowēn hěn nán, yīnwèi wēndù bù néng cuò.", "en": "Tempering is hard because the temperature can't be wrong."},
+{"id": "0eb0cc9549", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "巧克力怕水。", "py": "Qiǎokèlì pà shuǐ.", "en": "Water is bad for chocolate."},
+{"id": "bfd0590381", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "巧克力里面有水，就不能调温了。", "py": "Qiǎokèlì lǐmiàn yǒu shuǐ, jiù bù néng tiáowēn le.", "en": "Once there's water in the chocolate, you can't temper it."},
+{"id": "ee443e26ec", "island": "Chocolate 2", "group": "You're talking about tempering", "zh": "巧克力里面有水，还是可以做bonbon。", "py": "Qiǎokèlì lǐmiàn yǒu shuǐ, háishì kěyǐ zuò bonbon.", "en": "Even with water in it, the chocolate still works for bonbons."},
+{"id": "e76a4babc9", "island": "Chocolate 2", "group": "Someone offers you a drink at a celebration", "zh": "庆祝的时候，我想吃巧克力，不想喝酒。", "py": "Qìngzhù de shíhou, wǒ xiǎng chī qiǎokèlì, bù xiǎng hē jiǔ.", "en": "When I celebrate, I'd rather eat chocolate than drink."},
+{"id": "d11bf27cde", "island": "Clarification", "group": "When you miss what someone said", "zh": "可以再说一次吗？", "py": "Kěyǐ zài shuō yí cì ma?", "en": "Could you say that again?"},
+{"id": "068af634b6", "island": "Clarification", "group": "When you miss what someone said", "zh": "可以说慢一点吗？", "py": "Kěyǐ shuō màn yìdiǎn ma?", "en": "Could you speak a little slower?"},
+{"id": "ed8a5dc6d9", "island": "Clarification", "group": "When you miss what someone said", "zh": "我没听懂。", "py": "Wǒ méi tīngdǒng.", "en": "I didn't understand what you said."},
+{"id": "c9abaa0a65", "island": "Clarification", "group": "When you miss what someone said", "zh": "可以写给我看吗？", "py": "Kěyǐ xiě gěi wǒ kàn ma?", "en": "Can you write it down for me?"},
+{"id": "a789abbe85", "island": "Clarification", "group": "When you miss what someone said", "zh": "可以打在我手机上吗？", "py": "Kěyǐ dǎ zài wǒ shǒujī shàng ma?", "en": "Can you type it on my phone?"},
+{"id": "65a7fcb3c4", "island": "Clarification", "group": "When you miss what someone said", "zh": "我只听得懂简单的中文。", "py": "Wǒ zhǐ tīng de dǒng jiǎndān de Zhōngwén.", "en": "I can only understand simple Chinese."},
+{"id": "0f03c57385", "island": "Clarification", "group": "Asking about a word", "zh": "水饺的英文怎么说？", "py": "Shuǐjiǎo de Yīngwén zěnme shuō?", "en": "How do you say \"shuijiao\" in English?"},
+{"id": "d56f2fd236", "island": "Clarification", "group": "Asking about a word", "zh": "中文怎么说\"cocoa butter\"？", "py": "Zhōngwén zěnme shuō \"cocoa butter\"?", "en": "How do you say \"cocoa butter\" in Chinese?"},
+{"id": "dd40cae616", "island": "Clarification", "group": "Asking about a word", "zh": "这个字怎么念？", "py": "Zhège zì zěnme niàn?", "en": "How do you pronounce this character?"},
+{"id": "f1ac9181fd", "island": "Clarification", "group": "Checking what you heard", "zh": "不好意思，我没听清楚。你是说\"不行\"吗？", "py": "Bù hǎoyìsi, wǒ méi tīng qīngchu. Nǐ shì shuō \"bùxíng\" ma?", "en": "Sorry, I didn't hear clearly. Did you say \"not allowed\"?"},
+{"id": "984fe6bb2a", "island": "Clarification", "group": "Checking what you heard", "zh": "我听到的是\"四\"，是数字吗？", "py": "Wǒ tīngdào de shì \"sì\", shì shùzì ma?", "en": "What I heard was \"four\". Is it a number?"},
+{"id": "535ed28357", "island": "Clarification", "group": "Checking what you heard", "zh": "我听到的是\"酱子\"，是\"这样子\"的意思吗？", "py": "Wǒ tīngdào de shì \"jiàngzi\", shì \"zhèyàngzi\" de yìsi ma?", "en": "What I heard was \"jiàngzi\". Does that mean \"like this\"?"},
+{"id": "d9a67b60e6", "island": "Clarification", "group": "Checking what you heard", "zh": "我听到的是\"乐色\"，是\"垃圾\"的意思吗？", "py": "Wǒ tīngdào de shì \"lèsè\", shì \"lājī\" de yìsi ma?", "en": "What I heard was \"lèsè\". Does that mean \"garbage\"?"},
+{"id": "a666fa80fd", "island": "Clarification", "group": "Checking what you heard", "zh": "你说的水饺，是吃的吗？", "py": "Nǐ shuō de shuǐjiǎo, shì chī de ma?", "en": "The \"shuijiao\" you said, is it something to eat?"},
+{"id": "edfa44ffb8", "island": "Clarification", "group": "Checking what you heard", "zh": "我听错了吗？", "py": "Wǒ tīngcuò le ma?", "en": "Did I hear wrong?"},
+{"id": "826c6c58e3", "island": "Clarification", "group": "Getting a yes or no", "zh": "水饺跟饺子一样吗？", "py": "Shuǐjiǎo gēn jiǎozi yíyàng ma?", "en": "Are shuijiao the same as jiaozi?"},
+{"id": "f7cd092544", "island": "Clarification", "group": "Getting a yes or no", "zh": "这个里面有蛋吗？", "py": "Zhège lǐmiàn yǒu dàn ma?", "en": "Does this have egg in it?"},
+{"id": "955a228b3d", "island": "Clarification", "group": "Getting a yes or no", "zh": "你说\"有\"或\"没有\"，我就听得懂。", "py": "Nǐ shuō \"yǒu\" huò \"méiyǒu\", wǒ jiù tīng de dǒng.", "en": "If you say \"it has\" or \"it doesn't have\", I can understand."},
+{"id": "9aea8d3872", "island": "Clarification", "group": "Confirming a price", "zh": "不好意思，我听数字比较慢。", "py": "Bù hǎoyìsi, wǒ tīng shùzì bǐjiào màn.", "en": "Sorry, I'm a bit slow at hearing numbers."},
+{"id": "017842aa26", "island": "Clarification", "group": "Confirming a price", "zh": "是一百二十块，对吗？", "py": "Shì yìbǎi èrshí kuài, duì ma?", "en": "It's 120, right?"},
+{"id": "5964a4bf2b", "island": "Clarification", "group": "Confirming a price", "zh": "可以给我看数字吗？", "py": "Kěyǐ gěi wǒ kàn shùzì ma?", "en": "Can you show me the number?"},
+{"id": "6bc6efcb2e", "island": "Clarification", "group": "How much Chinese you know", "zh": "我可能错了。", "py": "Wǒ kěnéng cuò le.", "en": "I may be wrong."},
+{"id": "5fe89f579f", "island": "Clarification", "group": "How much Chinese you know", "zh": "不好意思，我还在学中文。", "py": "Bù hǎoyìsi, wǒ hái zài xué Zhōngwén.", "en": "Sorry, I'm still learning Chinese."},
+{"id": "0d2c3d1b1d", "island": "Clarification", "group": "How much Chinese you know", "zh": "我大概只认识五百个字。", "py": "Wǒ dàgài zhǐ rènshi wǔbǎi ge zì.", "en": "I only know about 500 characters."},
+{"id": "b461ecf5ca", "island": "Clarification", "group": "How much Chinese you know", "zh": "我大概只会五百个词。", "py": "Wǒ dàgài zhǐ huì wǔbǎi ge cí.", "en": "I only know about 500 words."},
+{"id": "f3f6f0f550", "island": "Clarification", "group": "How much Chinese you know", "zh": "我发音练了很多，但是会的词很少。", "py": "Wǒ fāyīn liàn le hěn duō, dànshì huì de cí hěn shǎo.", "en": "I've practiced pronunciation a lot, but I know few words."},
+{"id": "103b31606a", "island": "Clarification", "group": "Tones", "zh": "我的声调对吗？", "py": "Wǒ de shēngdiào duì ma?", "en": "Is my tone right?"},
+{"id": "3eb62acafc", "island": "Clarification", "group": "Tones", "zh": "有时候我听不出声调。", "py": "Yǒu shíhou wǒ tīng bu chū shēngdiào.", "en": "Sometimes I can't hear the tones."},
+{"id": "f9ccb35df0", "island": "Clarification", "group": "Tones", "zh": "声调很难，我有时候会说错。", "py": "Shēngdiào hěn nán, wǒ yǒu shíhou huì shuōcuò.", "en": "Tones are hard, and I sometimes say them wrong."},
+{"id": "624ed11f11", "island": "Clarification", "group": "Tones", "zh": "可以一个字一个字说吗？", "py": "Kěyǐ yí ge zì yí ge zì shuō ma?", "en": "Can you say it one syllable at a time?"},
+{"id": "d086995a7b", "island": "Clarification", "group": "Thanking the person", "zh": "谢谢你，你很有耐心。", "py": "Xièxie nǐ, nǐ hěn yǒu nàixīn.", "en": "Thank you, you're very patient."},
+{"id": "94a2c27830", "island": "Clarification", "group": "Thanking the person", "zh": "你人真好。", "py": "Nǐ rén zhēn hǎo.", "en": "You're so kind."},
+{"id": "4b6560386a", "island": "Clarification", "group": "Thanking the person", "zh": "我懂了，谢谢。", "py": "Wǒ dǒng le, xièxie.", "en": "I understand now, thank you."},
+{"id": "2db0fe0467", "island": "Clarification", "group": "Thanking the person", "zh": "没关系，谢谢你。", "py": "Méi guānxi, xièxie nǐ.", "en": "Never mind, thank you."},
+{"id": "05c45e91f0", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你英文很好，但是我可以练习中文吗？", "py": "Nǐ Yīngwén hěn hǎo, dànshì wǒ kěyǐ liànxí Zhōngwén ma?", "en": "Your English is very good, but may I practice Chinese?"},
+{"id": "b15e60a2f8", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "我想练习说中文。", "py": "Wǒ xiǎng liànxí shuō Zhōngwén.", "en": "I want to practice speaking Chinese."},
+{"id": "b944bf8696", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你想练习英文吗？", "py": "Nǐ xiǎng liànxí Yīngwén ma?", "en": "Do you want to practice English?"},
+{"id": "a32348af6e", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你跟我说英文，我跟你说中文，好吗？", "py": "Nǐ gēn wǒ shuō Yīngwén, wǒ gēn nǐ shuō Zhōngwén, hǎo ma?", "en": "You speak English to me and I speak Chinese to you, okay?"},
+{"id": "5fc1984ffe", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你说英文，我比较容易懂。", "py": "Nǐ shuō Yīngwén, wǒ bǐjiào róngyì dǒng.", "en": "If you speak English, it's easier for me to understand."},
+{"id": "a3452aa414", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你可以练习英文，我也可以练习中文。", "py": "Nǐ kěyǐ liànxí Yīngwén, wǒ yě kěyǐ liànxí Zhōngwén.", "en": "You get to practice English, and I get to practice Chinese too."}
+];
+const KEY = "chinese-practice-v1", $ = id => document.getElementById(id);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+/* Everything lives in this browser's storage. */
+let store = { scores: {}, review: {}, set: {} }, canSave = true;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.scores) store = s; } catch {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); canSave = true; } catch { if (canSave) toast("Scores cannot be saved here. Keep this page open."); canSave = false; } };
+/* A practice day starts at 4 in the morning, local time. */
+const day = (plus = 0) => { const d = new Date(Date.now() - 4 * 36e5); d.setDate(d.getDate() + plus); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
+const points = (id, p) => store.scores[id]?.[p] || 0;
+const inReview = s => points(s.id, "activate") >= 3 && store.review[s.id];
+let phase = store.set.phase || "immerse", island = store.set.island ?? "Clarification", seenDay = day();
+let order = [], open = new Set(), run = 0, current = null, finish = null, queue = null, shown = false, toastTimer;
+function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").hidden = true, 3000); }
+
+/* ---------- sound: the device's own voice ---------- */
+const synth = self.speechSynthesis; synth?.getVoices();
+const speak = (s, lang) => new Promise(done => {
+  if (!synth) { toast("This browser has no voice."); return done(false); }
+  const code = lang === "en" ? "en-US" : s.zh.includes("垃圾") ? "zh-CN" : "zh-TW";   // a Taiwan voice says lèsè for both words
+  const u = new SpeechSynthesisUtterance(s[lang].replace(/["“”]/g, " ")), rate = lang === "en" ? 1 : +$("rate").value;
+  u.lang = code; u.rate = rate;
+  const v = synth.getVoices().filter(v => v.lang.replace("_", "-") === code); if (v.length) u.voice = v.find(x => /Mei-?jia|Ting-?ting|Samantha/i.test(x.name)) || v[0];
+  // some phones never report the end of a sentence, so do not wait for ever
+  const limit = setTimeout(() => end(true), (s[lang].length * (lang === "en" ? 120 : 450)) / rate + 4000);
+  const end = ok => { clearTimeout(limit); speak.keep = null; done(ok); };
+  finish = end; u.onend = () => end(true); u.onerror = () => end(true); speak.keep = u; synth.speak(u);
+});
+const wait = sec => new Promise(done => { const t = setTimeout(() => done(true), sec * 1000); finish = () => { clearTimeout(t); done(false); }; });
+function stop() { run++; synth?.cancel(); finish?.(false); finish = null; current = null; $("play").textContent = "▶"; $("play").setAttribute("aria-label", "Play"); mark(); }
+function mark() { document.querySelectorAll(".row").forEach(r => r.classList.toggle("on", r.dataset.id === current)); if (current) document.querySelector(".row.on")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+async function play(ids) {
+  stop(); const me = ++run; $("play").textContent = "■"; $("play").setAttribute("aria-label", "Stop");
+  for (const id of ids) {
+    const s = DATA.find(x => x.id === id); current = id; mark();
+    for (let n = 0; n < +$("repeat").value; n++) {
+      if (phase === "activate") {   // English, time to say it, then the Chinese
+        reveal(id, false); await speak(s, "en"); if (me !== run) return;
+        await wait(1.5 + s.zh.length * 0.25 + +$("pause").value); if (me !== run) return; reveal(id, true);
+      }
+      await speak(s, "zh"); if (me !== run) return;
+      await wait(+$("pause").value); if (me !== run) return;
+    }
+  }
+  stop();
+}
+
+/* ---------- scores ---------- */
+function setScore(id, p, n) {
+  (store.scores[id] ??= {})[p] = n;
+  if (p === "activate" && n >= 3) store.review[id] ??= { due: day(1), days: 1 };
+  persist();
+}
+function grade(id, n) {   // 1 = again today, 2 = tomorrow, 3 = twice the last gap, 4 = three times the last gap
+  const last = store.review[id].days, days = [0, 1, Math.max(1, last * 2), Math.max(1, last * 3)][n - 1];
+  store.review[id] = { due: day(days), days }; persist();
+}
+function squares(s) {
+  const box = make("div", "score"), now = points(s.id, phase);
+  for (let n = 1; n <= 4; n++) {
+    const b = make("button"); b.type = "button"; b.setAttribute("aria-label", `Score ${n} of 4`); b.setAttribute("aria-pressed", n === now); b.append(make("i", n <= now ? "f" + n : ""));
+    b.onclick = () => {
+      const value = now === n ? 0 : n; setScore(s.id, phase, value);   // the same score again clears it
+      if (now < 3 && value >= 3) toast(phase === "immerse" ? "Now available in Activate" : store.review[s.id].due > day() ? "In your daily review from " + store.review[s.id].due : "In your daily review today");
+      box.replaceWith(squares(s)); counts();
+    };
+    box.append(b);
+  }
+  return box;
+}
+
+/* ---------- screens ---------- */
+const here = () => DATA.filter(s => !island || s.island === island);
+const due = () => here().filter(s => inReview(s) && store.review[s.id].due <= day());
+function counts() {
+  const n = { immerse: here().length, activate: here().filter(s => points(s.id, "immerse") >= 3).length, review: due().length };
+  document.querySelectorAll("[data-phase]").forEach(b => { const p = b.dataset.phase; b.textContent = p[0].toUpperCase() + p.slice(1) + " " + n[p]; b.setAttribute("aria-selected", p === phase); });
+}
+function fill(box, s) {
+  box.replaceChildren(); if (phase === "activate") box.append(make("div", "en", s.en));
+  if (phase === "immerse" || open.has(s.id)) { const z = make("div", "zh", s.zh); z.lang = "zh-CN"; box.append(z, make("div", "py", s.py)); if (phase === "immerse") box.append(make("div", "en", s.en)); }
+}
+function reveal(id, on) { on ? open.add(id) : open.delete(id); const t = document.querySelector(`.row[data-id="${id}"] .text`); if (t) fill(t, DATA.find(s => s.id === id)); }
+function list() {
+  const rows = here().filter(s => phase === "immerse" || points(s.id, "immerse") >= 3), shuffled = $("order").value;
+  if (shuffled) for (let i = rows.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+  order = rows.map(s => s.id);
+  $("main").replaceChildren(make("p", "note", phase === "immerse" ? "Listen and read. Score 3 or 4 to make a sentence available in Activate."
+    : rows.length ? "Say the Chinese, then tap the sentence to check. Score 3 or 4 to add it to your daily review." : "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
+  let group = null;
+  rows.forEach((s, i) => {
+    if (!shuffled && s.island + s.group !== group) { group = s.island + s.group; if (s.group) $("main").append(make("h2", "", s.group)); }
+    const row = make("div", "row"), num = make("button", "num", i + 1), text = make(phase === "activate" ? "button" : "div", "text"); row.dataset.id = s.id;
+    num.setAttribute("aria-label", "Play sentence " + (i + 1)); num.onclick = () => current === s.id ? stop() : play([s.id]);
+    fill(text, s); if (phase === "activate") text.onclick = () => reveal(s.id, !open.has(s.id));
+    row.append(num, text, squares(s)); $("main").append(row);
+  });
+}
+function review() {
+  queue ??= due().map(s => s.id).sort(() => Math.random() - .5);
+  const card = make("div", "card"), s = DATA.find(x => x.id === queue[0]);
+  if (!s) {
+    const later = here().filter(inReview).map(x => store.review[x.id].due).filter(d => d > day()).sort(), n = later.filter(d => d === later[0]).length;
+    card.append(make("div", "en", later.length ? "Done for today" : "No sentences in review yet"), make("p", "note", later.length
+      ? `Next review: ${later[0]}, ${n} sentence${n > 1 ? "s" : ""}.` : "Score a sentence 3 or 4 in Activate and it comes up here the next morning."));
+    return $("main").replaceChildren(card);
+  }
+  card.append(make("p", "note", `${queue.length} left today. Say it in Chinese.`), make("div", "en", s.en));
+  if (!shown) { const b = make("button", "big", "Show the Chinese"); b.onclick = () => { shown = true; review(); synth?.cancel(); speak(s, "zh"); }; card.append(b); }
+  else {
+    const again = make("button", "plain", "Play again"), grades = make("div", "grades"), z = make("div", "zh", s.zh); z.lang = "zh-CN"; again.onclick = () => { synth?.cancel(); speak(s, "zh"); };
+    ["Forgot", "Hard", "Good", "Easy"].forEach((label, i) => {
+      const b = make("button", "g" + (i + 1), i + 1); b.append(make("small", "", label));
+      b.onclick = () => { synth?.cancel(); grade(s.id, i + 1); queue.shift(); if (!i) queue.push(s.id); shown = false; counts(); review(); };
+      grades.append(b);
+    });
+    card.append(z, make("div", "py", s.py), again, grades);
+  }
+  $("main").replaceChildren(card);
+}
+function draw() {
+  stop(); seenDay = day(); document.body.className = phase; $("player").hidden = phase === "review"; open.clear(); queue = null; shown = false; counts();
+  phase === "review" ? review() : list(); scrollTo(0, 0);
+}
+const remember = (k, v) => { store.set[k] = v; persist(); };
+const names = [...new Set(DATA.map(s => s.island))]; if (island && !names.includes(island)) island = "";
+$("island").replaceChildren(...["", ...names].map(n => { const o = make("option", "", n || "All islands"); o.value = n; o.selected = n === island; return o; }));
+document.querySelectorAll("[data-phase]").forEach(b => b.onclick = () => { remember("phase", phase = b.dataset.phase); draw(); });
+$("island").onchange = e => { remember("island", island = e.target.value); draw(); };
+$("order").onchange = draw;
+$("play").onclick = () => current ? stop() : order.length && play(order);
+for (const id of ["rate", "pause", "repeat"]) { if (store.set[id]) $(id).value = store.set[id]; $(id).addEventListener("change", () => remember(id, $(id).value)); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && day() !== seenDay) draw(); });   // left open overnight
+
+/* ---------- moving the scores to another device ---------- */
+const dump = () => JSON.stringify({ app: "chinese-practice", saved: new Date().toISOString(), ...store }, null, 1), note = t => $("dataNote").textContent = t;
+let waiting = null;   // scores read from a file or paste, waiting for a second tap because they replace the ones here
+function loadJson(text) {
+  let d; try { d = JSON.parse(text); } catch { return note("That is not complete JSON. Copy all of it and try again."); }
+  const day8 = x => /^\d{4}-\d\d-\d\d$/.test(x), obj = x => x && typeof x === "object" && !Array.isArray(x);
+  if (!obj(d) || d.app !== "chinese-practice" || !obj(d.scores) || !obj(d.review)) return note("That JSON is not from this app.");
+  const next = { scores: {}, review: {}, set: store.set };
+  for (const [id, s] of Object.entries(d.scores)) if (obj(s)) for (const p of ["immerse", "activate"]) if ([0, 1, 2, 3, 4].includes(s[p])) (next.scores[id] ??= {})[p] = s[p];
+  for (const [id, r] of Object.entries(d.review)) if (obj(r) && day8(r.due) && Number.isInteger(r.days) && r.days >= 0) next.review[id] = { due: r.due, days: r.days };
+  const n = Object.keys(next.scores).length, mine = Object.keys(store.scores).length, sure = JSON.stringify(next);
+  if (mine && waiting !== sure) { waiting = sure; return note(`This replaces the scores of ${mine} sentences here with ${n} from the JSON. Load it again to confirm.`); }
+  waiting = null; store = next; persist(); draw(); $("json").value = ""; note(`Loaded the scores of ${n} sentences.`);
+}
+$("dataButton").onclick = () => { stop(); waiting = null; note(""); $("dialog").showModal(); };
+$("close").onclick = () => $("dialog").close();
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(dump()); note("Copied."); } catch { $("json").value = dump(); $("json").select(); note("Copying was blocked. The JSON is in the box: select all and copy it."); } };
+$("paste").onclick = () => $("json").value.trim() ? loadJson($("json").value) : note("Paste the JSON into the box first.");
+$("upload").onclick = () => $("file").click();
+$("file").onchange = async e => { const f = e.target.files[0]; if (f) { $("json").value = await f.text(); e.target.value = ""; loadJson($("json").value); if (waiting) note($("dataNote").textContent.replace("Load it again", "Tap Load pasted JSON")); } };
+$("download").onclick = async () => {
+  const name = `chinese-practice-${day()}.json`, blob = new Blob([dump()], { type: "application/json" });
+  const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); note("Downloaded " + name + ".");
+};
+draw();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("service-worker.js").catch(() => {});
+}
+
+</script>
+</body>
+</html>
