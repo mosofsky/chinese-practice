@@ -1,4 +1,4 @@
-const CACHE = "chinese-practice-2.0.0";
+const CACHE = "chinese-practice-2.1.0";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.png"];
 self.addEventListener("install", (e) =>
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())),
