@@ -335,6 +335,12 @@
     :root{color-scheme:light}.card .plain{margin-top:14px}.g1{background:var(--c1)}.g2{background:var(--c2)}.g3{background:var(--c3);color:#fff}.g4{background:var(--c4);color:#fff}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pair button{min-height:48px;margin:0}textarea{width:100%;font:16px ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px}dialog{width:min(420px,calc(100vw - 24px));max-width:none!important}dialog .big{margin-top:8px}
 @media(max-width:620px){.row{display:grid;grid-template-columns:44px 1fr}.row .num{grid-row:1/span 2}}
+#filter{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 14px;max-width:460px}
+#filter button{border:1px solid var(--line);border-radius:10px;min-height:48px;padding:2px;background:#fff;font-weight:600;line-height:1.2}
+#filter .f1{background:var(--c1)}#filter .f2{background:var(--c2)}#filter .f3{background:var(--c3);color:#fff}#filter .f4{background:var(--c4);color:#fff}
+#filter small{display:block;font-weight:400;font-size:13px}
+#filter button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.label{font-size:14px;color:var(--soft);margin:0 0 6px}.row .text{cursor:pointer}#version{margin:10px 0 0}
 </style>
   </head>
   <body class="immerse">
@@ -389,19 +395,20 @@
       </div>
     </footer>
     <div id="toast" role="status" hidden></div>
-    <dialog id="dialog" aria-label="Your scores as JSON">
-      <p>Your scores are saved only in this browser. To move them, copy or download them here, then paste or upload them on the other device.</p>
+    <dialog id="dialog" aria-label="Your data as JSON">
+      <p>Your sentences, scores and review dates are saved only in this browser. To move them, copy or download the JSON here, then paste or upload it on the other device.</p>
       <div class="pair"><button id="copy" class="plain">Copy JSON</button><button id="download" class="plain">Download JSON</button></div>
       <textarea id="json" rows="5" aria-label="JSON to load" placeholder="Paste JSON here"></textarea>
       <div class="pair"><button id="paste" class="plain">Load pasted JSON</button><button id="upload" class="plain">Upload JSON file</button></div>
       <input id="file" type="file" accept=".json,application/json,text/plain" hidden>
       <p id="dataNote" role="status"></p>
+      <p id="version" class="note"></p>
       <button id="close" class="big">Close</button>
     </dialog>
     
     <script>
 {
-const DATA = [
+const APP = "chinese-practice", VERSION = "2.0.0", BUILT_IN = [
 {"id": "6bfdb12c29", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
 {"id": "abf2b76a54", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
 {"id": "ffee34faa3", "island": "Chocolate 2", "group": "Someone asks why you make chocolate", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
@@ -505,21 +512,52 @@ const DATA = [
 {"id": "5fc1984ffe", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你说英文，我比较容易懂。", "py": "Nǐ shuō Yīngwén, wǒ bǐjiào róngyì dǒng.", "en": "If you speak English, it's easier for me to understand."},
 {"id": "a3452aa414", "island": "Clarification", "group": "Suggesting that you each practice", "zh": "你可以练习英文，我也可以练习中文。", "py": "Nǐ kěyǐ liànxí Yīngwén, wǒ yě kěyǐ liànxí Zhōngwén.", "en": "You get to practice English, and I get to practice Chinese too."}
 ];
-const KEY = "chinese-practice-v1", $ = id => document.getElementById(id);
+const KEY = "chinese-practice-data", OLD_KEY = "chinese-practice-v1", $ = id => document.getElementById(id);
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-/* Everything lives in this browser's storage. */
-let store = { scores: {}, review: {}, set: {} }, canSave = true;
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.scores) store = s; } catch {}
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); canSave = true; } catch { if (canSave) toast("Scores cannot be saved here. Keep this page open."); canSave = false; } };
+/* ---------- the data: one JSON document holds the sentences, scores, review dates and settings ----------
+   The browser's storage, Copy and Download all use this same format. meta.version is the version of the app that wrote it. */
+const known = x => x && typeof x === "object" && !Array.isArray(x), PHASES = ["immerse", "activate"];
+const toJson = () => ({ meta: { app: APP, version: VERSION, saved: new Date().toISOString() }, settings: store.set,
+  sentences: store.sentences.map(s => ({ id: s.id, island: s.island, group: s.group, chinese: s.zh, pinyin: s.py, english: s.en,
+    scores: { immerse: points(s.id, "immerse"), activate: points(s.id, "activate") }, review: store.review[s.id] || null })) });
+function fromJson(d) {
+  const next = { sentences: [], scores: {}, review: {}, set: {} }; let rows, set;
+  const date = x => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
+  if (known(d) && d.app === APP && known(d.scores) && known(d.review)) {   // before 2.0.0: no version and no sentences
+    rows = BUILT_IN.map(s => ({ ...s, scores: d.scores[s.id], review: d.review[s.id] })); set = d.set;
+  } else if (known(d) && d.meta?.app === APP && Array.isArray(d.sentences)) {
+    const n = String(d.meta.version).split(".").map(Number), mine = VERSION.split(".").map(Number), k = [0, 1, 2].find(i => n[i] !== mine[i]);
+    if (n.length !== 3 || n.some(x => !Number.isInteger(x))) throw Error("That JSON has no valid version number in its meta section.");
+    if (k !== undefined && n[k] > mine[k]) throw Error(`That JSON is version ${d.meta.version}, newer than this app (${VERSION}). Reload the app, then try again.`);
+    rows = d.sentences.map(s => ({ ...s, zh: s?.chinese, py: s?.pinyin, en: s?.english })); set = d.settings;
+  } else throw Error("That JSON is not from this app.");
+  const ids = new Set();
+  rows.forEach((s, i) => {
+    if (![s.zh, s.py, s.en].every(x => typeof x === "string" && x.trim()) || !/^[\w-]{1,40}$/.test(s.id) || ids.has(s.id)) throw Error(`Sentence ${i + 1} in that JSON is missing its Chinese, pinyin, English or its own id.`);
+    ids.add(s.id); next.sentences.push({ id: s.id, island: String(s.island || "My sentences"), group: String(s.group || ""), zh: s.zh, py: s.py, en: s.en });
+    for (const p of PHASES) if ([1, 2, 3, 4].includes(s.scores?.[p])) (next.scores[s.id] ??= {})[p] = s.scores[p];
+    const r = s.review; if (known(r) && date(r.due) && Number.isInteger(r.days) && r.days >= 0) next.review[s.id] = { due: r.due, days: r.days };
+  });
+  if (!rows.length) throw Error("That JSON has no sentences in it.");
+  if (known(set)) {
+    for (const k of ["phase", "island", "rate", "pause", "repeat"]) if (typeof set[k] === "string") next.set[k] = set[k];
+    if (known(set.filter)) next.set.filter = Object.fromEntries(PHASES.map(p => [p, (Array.isArray(set.filter[p]) ? set.filter[p] : []).filter(n => [0, 1, 2, 3, 4].includes(n))]));
+  }
+  return next;
+}
+let store = { sentences: BUILT_IN, scores: {}, review: {}, set: {} }, canSave = true;
+try { const saved = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (saved) { const d = JSON.parse(saved); store = fromJson(known(d) && d.scores && !d.app ? { app: APP, ...d } : d); } } catch (e) { console.error(e); }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(toJson())); canSave = true; } catch { if (canSave) toast("Scores cannot be saved here. Keep this page open."); canSave = false; } };
 /* A practice day starts at 4 in the morning, local time. */
 const day = (plus = 0) => { const d = new Date(Date.now() - 4 * 36e5); d.setDate(d.getDate() + plus); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
 const points = (id, p) => store.scores[id]?.[p] || 0;
 const inReview = s => points(s.id, "activate") >= 3 && store.review[s.id];
-let phase = store.set.phase || "immerse", island = store.set.island ?? "Clarification", seenDay = day();
-let order = [], open = new Set(), run = 0, current = null, finish = null, queue = null, shown = false, toastTimer;
+let phase, island, seenDay = day();
+let order = [], open = new Set(), run = 0, selected = null, playing = false, stale = false, finish = null, queue = null, shown = false, toastTimer;
 function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").hidden = true, 3000); }
 
 /* ---------- sound: the device's own voice ---------- */
+let failures = 0;
 const synth = self.speechSynthesis; synth?.getVoices();
 const speak = (s, lang) => new Promise(done => {
   if (!synth) { toast("This browser has no voice."); return done(false); }
@@ -530,26 +568,58 @@ const speak = (s, lang) => new Promise(done => {
   // some phones never report the end of a sentence, so do not wait for ever
   const limit = setTimeout(() => end(true), (s[lang].length * (lang === "en" ? 120 : 450)) / rate + 4000);
   const end = ok => { clearTimeout(limit); speak.keep = null; done(ok); };
-  finish = end; u.onend = () => end(true); u.onerror = () => end(true); speak.keep = u; synth.speak(u);
+  finish = end; u.onend = () => { failures = 0; end(true); }; speak.keep = u;
+  u.onerror = e => { if (speak.keep === u && ++failures >= 3) { stop(); toast("The voice stopped (" + (e.error || "no reason given") + "). Press play again."); } end(true); };
+  synth.speak(u);
 });
 const wait = sec => new Promise(done => { const t = setTimeout(() => done(true), sec * 1000); finish = () => { clearTimeout(t); done(false); }; });
-function stop() { run++; synth?.cancel(); finish?.(false); finish = null; current = null; $("play").textContent = "▶"; $("play").setAttribute("aria-label", "Play"); mark(); }
-function mark() { document.querySelectorAll(".row").forEach(r => r.classList.toggle("on", r.dataset.id === current)); if (current) document.querySelector(".row.on")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
-async function play(ids) {
-  stop(); const me = ++run; $("play").textContent = "■"; $("play").setAttribute("aria-label", "Stop");
-  for (const id of ids) {
-    const s = DATA.find(x => x.id === id); current = id; mark();
+/* An iPhone suspends a page when it locks, unless the page is playing sound. So while the list plays, a hum far too quiet
+   to hear, made here in a few lines, plays under the voice. It also puts the sentence and its buttons on the lock screen. */
+const hum = new Audio(); let humAsked = 0;
+{
+  const n = 8000 * 2, v = new DataView(new ArrayBuffer(44 + n * 2)), text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); text(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i % 40 < 20 ? 1 : -1, true);
+  hum.src = URL.createObjectURL(new Blob([v], { type: "audio/wav" })); hum.loop = true;
+}
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+const humOn = () => hum.play().catch(e => console.warn("background sound: " + e.name));
+hum.onpause = () => { if (playing && Date.now() - humAsked > 1000) { humAsked = Date.now(); humOn(); } };   // the voice starting can pause it
+function show(on) {
+  playing = on; on ? humOn() : hum.pause(); $("play").textContent = on ? "■" : "▶"; $("play").setAttribute("aria-label", on ? "Stop" : "Play");
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : "paused";
+}
+function hush() { run++; synth?.cancel(); finish?.(false); finish = null; }
+function stop() { hush(); show(false); }
+function mark() { document.querySelectorAll(".row").forEach(r => r.classList.toggle("on", r.dataset.id === selected)); if (playing) document.querySelector(".row.on")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+function caption(s) {   // what the lock screen shows
+  if (navigator.mediaSession && self.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: phase === "activate" ? s.en : s.zh, artist: phase === "activate" ? "Say it in Chinese" : s.en,
+    album: "Chinese practice", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "512x512", type: "image/png" }] });
+}
+async function play(id) {   // from this card to the end of the list, then round again
+  hush(); const me = run; failures = 0; show(true);
+  for (let i = order.indexOf(id); ; i++) {
+    if (i >= order.length) {   // the list starts again: shuffled anew if shuffled, and without cards that no longer match the filter
+      const ids = arrange(null, order.at(-1)); if (stale || ids.some((x, n) => x !== order[n])) list(ids); stale = false; i = 0;
+      if (!ids.length) { stop(); toast("No sentences left with those scores."); return; }
+    }
+    const s = store.sentences.find(x => x.id === order[i]); selected = s.id; mark(); caption(s);
     for (let n = 0; n < +$("repeat").value; n++) {
       if (phase === "activate") {   // English, time to say it, then the Chinese
-        reveal(id, false); await speak(s, "en"); if (me !== run) return;
-        await wait(1.5 + s.zh.length * 0.25 + +$("pause").value); if (me !== run) return; reveal(id, true);
+        reveal(s.id, false); await speak(s, "en"); if (me !== run) return;
+        await wait(1.5 + s.zh.length * 0.25 + +$("pause").value); if (me !== run) return; reveal(s.id, true);
       }
       await speak(s, "zh"); if (me !== run) return;
       await wait(+$("pause").value); if (me !== run) return;
     }
   }
-  stop();
 }
+const from = () => order.includes(selected) ? selected : order[0];
+const toggle = () => playing ? stop() : order.length && play(from());
+const skip = by => order.length && play(order[(order.indexOf(from()) + by + order.length) % order.length]);
+function relist() { const was = playing; stop(); list(arrange(selected)); if (was && order.length) play(from()); }
+if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => playing || toggle(), pause: () => playing && stop(), nexttrack: () => skip(1), previoustrack: () => skip(-1) })) try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 
 /* ---------- scores ---------- */
 function setScore(id, p, n) {
@@ -568,7 +638,7 @@ function squares(s) {
     b.onclick = () => {
       const value = now === n ? 0 : n; setScore(s.id, phase, value);   // the same score again clears it
       if (now < 3 && value >= 3) toast(phase === "immerse" ? "Now available in Activate" : store.review[s.id].due > day() ? "In your daily review from " + store.review[s.id].due : "In your daily review today");
-      box.replaceWith(squares(s)); counts();
+      box.replaceWith(squares(s)); counts(); stale = true;
     };
     box.append(b);
   }
@@ -576,35 +646,57 @@ function squares(s) {
 }
 
 /* ---------- screens ---------- */
-const here = () => DATA.filter(s => !island || s.island === island);
+const here = () => store.sentences.filter(s => !island || s.island === island);
 const due = () => here().filter(s => inReview(s) && store.review[s.id].due <= day());
 function counts() {
   const n = { immerse: here().length, activate: here().filter(s => points(s.id, "immerse") >= 3).length, review: due().length };
   document.querySelectorAll("[data-phase]").forEach(b => { const p = b.dataset.phase; b.textContent = p[0].toUpperCase() + p.slice(1) + " " + n[p]; b.setAttribute("aria-selected", p === phase); });
+  document.querySelectorAll("#filter button").forEach(b => b.lastChild.textContent = pool().filter(s => points(s.id, phase) === +b.dataset.score).length);
+}
+
+/* ---------- which cards, in which order ---------- */
+const pool = () => here().filter(s => phase === "immerse" || points(s.id, "immerse") >= 3);
+const filter = () => store.set.filter?.[phase] || [];   // the scores picked; none picked shows every card
+function arrange(first = null, last = null) {   // in a shuffle, first goes on top, and last, just heard, does not
+  const ids = pool().filter(s => !filter().length || filter().includes(points(s.id, phase))).map(s => s.id); if (!$("order").value) return ids;
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  if (ids.includes(first)) { ids.splice(ids.indexOf(first), 1); ids.unshift(first); }
+  if (ids.length > 1 && ids[0] === last) ids.push(ids.shift());
+  return ids;
+}
+function filters() {
+  const box = make("div"); box.id = "filter"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Show only these scores");
+  for (let n = 0; n <= 4; n++) {
+    const b = make("button", n ? "f" + n : "", n || "None"); b.type = "button"; b.dataset.score = n; b.setAttribute("aria-pressed", filter().includes(n)); b.append(make("small"));
+    b.onclick = () => { remember("filter", { ...store.set.filter, [phase]: filter().includes(n) ? filter().filter(x => x !== n) : [...filter(), n] }); relist(); };
+    box.append(b);
+  }
+  return box;
 }
 function fill(box, s) {
   box.replaceChildren(); if (phase === "activate") box.append(make("div", "en", s.en));
   if (phase === "immerse" || open.has(s.id)) { const z = make("div", "zh", s.zh); z.lang = "zh-CN"; box.append(z, make("div", "py", s.py)); if (phase === "immerse") box.append(make("div", "en", s.en)); }
 }
-function reveal(id, on) { on ? open.add(id) : open.delete(id); const t = document.querySelector(`.row[data-id="${id}"] .text`); if (t) fill(t, DATA.find(s => s.id === id)); }
-function list() {
-  const rows = here().filter(s => phase === "immerse" || points(s.id, "immerse") >= 3), shuffled = $("order").value;
-  if (shuffled) for (let i = rows.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
-  order = rows.map(s => s.id);
+function reveal(id, on) { on ? open.add(id) : open.delete(id); const t = document.querySelector(`.row[data-id="${id}"] .text`); if (t) fill(t, store.sentences.find(s => s.id === id)); }
+function list(ids) {
+  const rows = ids.map(id => store.sentences.find(s => s.id === id)), shuffled = $("order").value; order = ids;
   $("main").replaceChildren(make("p", "note", phase === "immerse" ? "Listen and read. Score 3 or 4 to make a sentence available in Activate."
-    : rows.length ? "Say the Chinese, then tap the sentence to check. Score 3 or 4 to add it to your daily review." : "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
+    : pool().length ? "Say the Chinese, then tap the sentence to check. Score 3 or 4 to add it to your daily review." : "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
+  if (pool().length) $("main").append(make("p", "label", "Show only these scores"), filters());
+  if (pool().length && !rows.length) $("main").append(make("p", "note", "No sentences have the scores you picked."));
   let group = null;
   rows.forEach((s, i) => {
     if (!shuffled && s.island + s.group !== group) { group = s.island + s.group; if (s.group) $("main").append(make("h2", "", s.group)); }
     const row = make("div", "row"), num = make("button", "num", i + 1), text = make(phase === "activate" ? "button" : "div", "text"); row.dataset.id = s.id;
-    num.setAttribute("aria-label", "Play sentence " + (i + 1)); num.onclick = () => current === s.id ? stop() : play([s.id]);
-    fill(text, s); if (phase === "activate") text.onclick = () => reveal(s.id, !open.has(s.id));
+    num.setAttribute("aria-label", "Play from sentence " + (i + 1)); num.onclick = () => playing && selected === s.id ? stop() : play(s.id);
+    fill(text, s); text.onclick = () => { if (phase === "activate") reveal(s.id, !open.has(s.id)); if (!playing) { selected = s.id; mark(); } };
     row.append(num, text, squares(s)); $("main").append(row);
   });
+  counts(); mark();
 }
 function review() {
   queue ??= due().map(s => s.id).sort(() => Math.random() - .5);
-  const card = make("div", "card"), s = DATA.find(x => x.id === queue[0]);
+  const card = make("div", "card"), s = store.sentences.find(x => x.id === queue[0]);
   if (!s) {
     const later = here().filter(inReview).map(x => store.review[x.id].due).filter(d => d > day()).sort(), n = later.filter(d => d === later[0]).length;
     card.append(make("div", "en", later.length ? "Done for today" : "No sentences in review yet"), make("p", "note", later.length
@@ -612,12 +704,12 @@ function review() {
     return $("main").replaceChildren(card);
   }
   card.append(make("p", "note", `${queue.length} left today. Say it in Chinese.`), make("div", "en", s.en));
-  if (!shown) { const b = make("button", "big", "Show the Chinese"); b.onclick = () => { shown = true; review(); synth?.cancel(); speak(s, "zh"); }; card.append(b); }
+  if (!shown) { const b = make("button", "big", "Show the Chinese"); b.onclick = () => { shown = true; review(); hush(); speak(s, "zh"); }; card.append(b); }
   else {
-    const again = make("button", "plain", "Play again"), grades = make("div", "grades"), z = make("div", "zh", s.zh); z.lang = "zh-CN"; again.onclick = () => { synth?.cancel(); speak(s, "zh"); };
+    const again = make("button", "plain", "Play again"), grades = make("div", "grades"), z = make("div", "zh", s.zh); z.lang = "zh-CN"; again.onclick = () => { hush(); speak(s, "zh"); };
     ["Forgot", "Hard", "Good", "Easy"].forEach((label, i) => {
       const b = make("button", "g" + (i + 1), i + 1); b.append(make("small", "", label));
-      b.onclick = () => { synth?.cancel(); grade(s.id, i + 1); queue.shift(); if (!i) queue.push(s.id); shown = false; counts(); review(); };
+      b.onclick = () => { hush(); grade(s.id, i + 1); queue.shift(); if (!i) queue.push(s.id); shown = false; counts(); review(); };
       grades.append(b);
     });
     card.append(z, make("div", "py", s.py), again, grades);
@@ -626,43 +718,45 @@ function review() {
 }
 function draw() {
   stop(); seenDay = day(); document.body.className = phase; $("player").hidden = phase === "review"; open.clear(); queue = null; shown = false; counts();
-  phase === "review" ? review() : list(); scrollTo(0, 0);
+  phase === "review" ? review() : list(arrange(selected)); scrollTo(0, 0);
 }
 const remember = (k, v) => { store.set[k] = v; persist(); };
-const names = [...new Set(DATA.map(s => s.island))]; if (island && !names.includes(island)) island = "";
-$("island").replaceChildren(...["", ...names].map(n => { const o = make("option", "", n || "All islands"); o.value = n; o.selected = n === island; return o; }));
+function showData() {   // put the loaded data on the screen
+  phase = ["immerse", "activate", "review"].includes(store.set.phase) ? store.set.phase : "immerse"; island = store.set.island ?? "Clarification"; selected = null;
+  const names = [...new Set(store.sentences.map(s => s.island))]; if (island && !names.includes(island)) island = "";
+  $("island").replaceChildren(...["", ...names].map(n => { const o = make("option", "", n || "All islands"); o.value = n; o.selected = n === island; return o; }));
+  for (const id of ["rate", "pause", "repeat"]) if ([...$(id).options].some(o => o.value === store.set[id])) $(id).value = store.set[id];
+  draw();
+}
 document.querySelectorAll("[data-phase]").forEach(b => b.onclick = () => { remember("phase", phase = b.dataset.phase); draw(); });
 $("island").onchange = e => { remember("island", island = e.target.value); draw(); };
-$("order").onchange = draw;
-$("play").onclick = () => current ? stop() : order.length && play(order);
-for (const id of ["rate", "pause", "repeat"]) { if (store.set[id]) $(id).value = store.set[id]; $(id).addEventListener("change", () => remember(id, $(id).value)); }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && day() !== seenDay) draw(); });   // left open overnight
+$("order").onchange = relist;
+$("play").onclick = toggle;
+for (const id of ["rate", "pause", "repeat"]) $(id).addEventListener("change", () => remember(id, $(id).value));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) playing ? mark() : day() !== seenDay && draw(); });   // left open overnight
 
 /* ---------- moving the scores to another device ---------- */
-const dump = () => JSON.stringify({ app: "chinese-practice", saved: new Date().toISOString(), ...store }, null, 1), note = t => $("dataNote").textContent = t;
-let waiting = null;   // scores read from a file or paste, waiting for a second tap because they replace the ones here
+const dump = () => JSON.stringify(toJson(), null, 1), note = t => $("dataNote").textContent = t;
+let waiting = null;   // JSON waiting for a second tap, because it replaces the data here
 function loadJson(text) {
-  let d; try { d = JSON.parse(text); } catch { return note("That is not complete JSON. Copy all of it and try again."); }
-  const day8 = x => /^\d{4}-\d\d-\d\d$/.test(x), obj = x => x && typeof x === "object" && !Array.isArray(x);
-  if (!obj(d) || d.app !== "chinese-practice" || !obj(d.scores) || !obj(d.review)) return note("That JSON is not from this app.");
-  const next = { scores: {}, review: {}, set: store.set };
-  for (const [id, s] of Object.entries(d.scores)) if (obj(s)) for (const p of ["immerse", "activate"]) if ([0, 1, 2, 3, 4].includes(s[p])) (next.scores[id] ??= {})[p] = s[p];
-  for (const [id, r] of Object.entries(d.review)) if (obj(r) && day8(r.due) && Number.isInteger(r.days) && r.days >= 0) next.review[id] = { due: r.due, days: r.days };
-  const n = Object.keys(next.scores).length, mine = Object.keys(store.scores).length, sure = JSON.stringify(next);
-  if (mine && waiting !== sure) { waiting = sure; return note(`This replaces the scores of ${mine} sentences here with ${n} from the JSON. Load it again to confirm.`); }
-  waiting = null; store = next; persist(); draw(); $("json").value = ""; note(`Loaded the scores of ${n} sentences.`);
+  let d, next; try { d = JSON.parse(text); } catch { return note("That is not complete JSON. Copy all of it and try again."); }
+  try { next = fromJson(d); } catch (e) { return note(e.message); }
+  const scored = x => Object.keys(x.scores).length, about = `${next.sentences.length} sentences, ${scored(next)} with scores`;
+  if (scored(store) && waiting !== text) { waiting = text; return note(`This replaces what is here (${store.sentences.length} sentences, ${scored(store)} with scores) with ${about}. Tap Load pasted JSON to confirm.`); }
+  waiting = null; store = next; persist(); showData(); $("json").value = ""; note(`Loaded ${about}${d.meta ? "" : `, and updated the JSON to version ${VERSION}`}.`);
 }
 $("dataButton").onclick = () => { stop(); waiting = null; note(""); $("dialog").showModal(); };
 $("close").onclick = () => $("dialog").close();
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(dump()); note("Copied."); } catch { $("json").value = dump(); $("json").select(); note("Copying was blocked. The JSON is in the box: select all and copy it."); } };
 $("paste").onclick = () => $("json").value.trim() ? loadJson($("json").value) : note("Paste the JSON into the box first.");
 $("upload").onclick = () => $("file").click();
-$("file").onchange = async e => { const f = e.target.files[0]; if (f) { $("json").value = await f.text(); e.target.value = ""; loadJson($("json").value); if (waiting) note($("dataNote").textContent.replace("Load it again", "Tap Load pasted JSON")); } };
+$("file").onchange = async e => { const f = e.target.files[0]; if (f) { $("json").value = await f.text(); e.target.value = ""; loadJson($("json").value); } };
 $("download").onclick = async () => {
-  const name = `chinese-practice-${day()}.json`, blob = new Blob([dump()], { type: "application/json" });
+  const name = `chinese-practice-${VERSION}-${day()}.json`, blob = new Blob([dump()], { type: "application/json" });
   const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); note("Downloaded " + name + ".");
 };
-draw();
+$("version").textContent = "Version " + VERSION;
+showData(); persist();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("service-worker.js").catch(() => {});
 }
 

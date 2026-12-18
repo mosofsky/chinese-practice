@@ -1,9 +1,12 @@
-const CACHE = "chinese-practice-1";
+const CACHE = "chinese-practice-2.0.0";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.png"];
 self.addEventListener("install", (e) =>
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())),
 );
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith("chinese-practice-") && k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
 // Use the newest page when online, the saved copy when not.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
