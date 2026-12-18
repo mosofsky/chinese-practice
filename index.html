@@ -346,6 +346,9 @@
 #lock[hidden]{display:none}#lock p{margin:0;min-height:1.4em}
 #slide{position:relative;width:min(300px,100%);height:64px;border-radius:32px;background:#1c1c1c;display:grid;place-items:center;padding-left:56px}
 #knob{position:absolute;left:4px;top:4px;width:56px;height:56px;border:0;border-radius:50%;background:#5c5c5c;color:#fff;font-size:30px;line-height:1;touch-action:none}
+#eye,#dataButton,#lockButton{min-width:48px;display:inline-grid;place-items:center}#eye[hidden],#lockButton[hidden]{display:none}
+#eye[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+#eye[aria-pressed=true] .shut,#eye[aria-pressed=false] .open{display:none}
 </style>
   </head>
   <body class="immerse">
@@ -357,8 +360,9 @@
           <button role="tab" data-phase="review">Review</button>
         </div>
         <select id="island" aria-label="Language island"></select>
-        <button id="dataButton" class="plain">Data</button>
-        <button id="lockButton" class="plain">Lock</button>
+        <button id="dataButton" class="plain" aria-label="Data"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.500" rx="7.500" ry="3"/><path d="M4.500 5.500v13c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3v-13M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></button>
+        <button id="lockButton" class="plain" aria-label="Lock the screen against taps"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.500" y="10.500" width="15" height="10.500" rx="2.500"/><path d="M8 10.500V7a4 4 0 0 1 8 0v3.500"/></svg></button>
+        <button id="eye" class="plain" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="shut"><path d="M2.5 10c2.3 3.2 5.6 5 9.5 5s7.200-1.800 9.500-5"/><path d="M4.800 12.600 3 15M9 14.700 8.200 17.600M15 14.700l.8 2.900M19.200 12.600 21 15"/></g><g class="open"><path d="M2 12c2.400-4.400 5.800-6.600 10-6.600S19.600 7.600 22 12c-2.400 4.400-5.800 6.600-10 6.600S4.400 16.400 2 12Z"/><circle cx="12" cy="12" r="3"/></g></svg></button>
         
       </div>
     </header>
@@ -419,7 +423,7 @@
     
     <script>
 {
-const APP = "chinese-practice", VERSION = "2.2.0", BUILT_IN = [
+const APP = "chinese-practice", VERSION = "2.3.0", BUILT_IN = [
 {"id": "6bfdb12c29", "island": "Chocolate 2", "zh": "做巧克力是我的兴趣。", "py": "Zuò qiǎokèlì shì wǒ de xìngqù.", "en": "Making chocolate is my hobby."},
 {"id": "abf2b76a54", "island": "Chocolate 2", "zh": "我不是专业的，但是我很喜欢做巧克力。", "py": "Wǒ bú shì zhuānyè de, dànshì wǒ hěn xǐhuan zuò qiǎokèlì.", "en": "I'm not a professional, but I really like making chocolate."},
 {"id": "ffee34faa3", "island": "Chocolate 2", "zh": "我做过五十次巧克力。", "py": "Wǒ zuò guo wǔshí cì qiǎokèlì.", "en": "I've made chocolate fifty times."},
@@ -525,6 +529,8 @@ const APP = "chinese-practice", VERSION = "2.2.0", BUILT_IN = [
 ];
 const KEY = "chinese-practice-data", OLD_KEY = "chinese-practice-v1", $ = id => document.getElementById(id);
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+/* A practice day starts at 4 in the morning, local time. */
+const day = (plus = 0) => { const d = new Date(Date.now() - 4 * 36e5); d.setDate(d.getDate() + plus); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
 /* ---------- the data: one JSON document holds the sentences, scores, review dates and settings ----------
    The browser's storage, Copy and Download all use this same format. meta.version is the version of the app that wrote it. */
 const known = x => x && typeof x === "object" && !Array.isArray(x), PHASES = ["immerse", "activate"];
@@ -532,7 +538,7 @@ const toJson = () => ({ meta: { app: APP, version: VERSION, saved: new Date().to
   sentences: store.sentences.map(s => ({ id: s.id, island: s.island, chinese: s.zh, pinyin: s.py, english: s.en,
     scores: { immerse: points(s.id, "immerse"), activate: points(s.id, "activate") }, review: store.review[s.id] || null })) });
 function fromJson(d) {
-  const next = { sentences: [], scores: {}, review: {}, set: {} }; let rows, set;
+  const next = { sentences: [], scores: {}, review: {}, set: {} }; let rows, set, early = true;
   const date = x => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
   if (known(d) && d.app === APP && known(d.scores) && known(d.review)) {   // before 2.0.0: no version and no sentences
     rows = BUILT_IN.map(s => ({ ...s, scores: d.scores[s.id], review: d.review[s.id] })); set = d.set;
@@ -540,6 +546,7 @@ function fromJson(d) {
     const n = String(d.meta.version).split(".").map(Number), mine = VERSION.split(".").map(Number), k = [0, 1, 2].find(i => n[i] !== mine[i]);
     if (n.length !== 3 || n.some(x => !Number.isInteger(x))) throw Error("That JSON has no valid version number in its meta section.");
     if (k !== undefined && n[k] > mine[k]) throw Error(`That JSON is version ${d.meta.version}, newer than this app (${VERSION}). Reload the app, then try again.`);
+    early = n[0] < 2 || n[0] === 2 && n[1] < 3;
     rows = d.sentences.map(s => ({ ...s, zh: s?.chinese, py: s?.pinyin, en: s?.english })); set = d.settings;
   } else throw Error("That JSON is not from this app.");
   const ids = new Set();
@@ -547,7 +554,7 @@ function fromJson(d) {
     if (![s.zh, s.py, s.en].every(x => typeof x === "string" && x.trim()) || !/^[\w-]{1,40}$/.test(s.id) || ids.has(s.id)) throw Error(`Sentence ${i + 1} in that JSON is missing its Chinese, pinyin, English or its own id.`);
     ids.add(s.id); next.sentences.push({ id: s.id, island: String(s.island || "My sentences"), zh: s.zh, py: s.py, en: s.en });
     for (const p of PHASES) if ([1, 2, 3, 4].includes(s.scores?.[p])) (next.scores[s.id] ??= {})[p] = s.scores[p];
-    const r = s.review; if (known(r) && date(r.due) && Number.isInteger(r.days) && r.days >= 0) next.review[s.id] = { due: r.due, days: r.days };
+    const r = s.review; if (known(r) && date(r.due) && Number.isInteger(r.days) && r.days >= 0) next.review[s.id] = early && r.days === 1 && r.due > day() ? { due: day(), days: 0 } : { due: r.due, days: r.days };   // before 2.3.0 a new card waited a day for its first review
   });
   if (!rows.length) throw Error("That JSON has no sentences in it.");
   if (known(set)) {
@@ -557,10 +564,12 @@ function fromJson(d) {
   return next;
 }
 let store = { sentences: BUILT_IN, scores: {}, review: {}, set: {} }, canSave = true;
-try { const saved = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (saved) { const d = JSON.parse(saved); store = fromJson(known(d) && d.scores && !d.app ? { app: APP, ...d } : d); } } catch (e) { console.error(e); }
+{
+  let saved = null;
+  try { saved = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (saved) { const d = JSON.parse(saved); store = fromJson(known(d) && d.scores && !d.app ? { app: APP, ...d } : d); } }
+  catch (e) { console.error(e); try { if (saved) localStorage.setItem(KEY + "-unreadable", saved); } catch {} }   // keep a copy, because the next save replaces it
+}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(toJson())); canSave = true; } catch { if (canSave) toast("Scores cannot be saved here. Keep this page open."); canSave = false; } };
-/* A practice day starts at 4 in the morning, local time. */
-const day = (plus = 0) => { const d = new Date(Date.now() - 4 * 36e5); d.setDate(d.getDate() + plus); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
 const points = (id, p) => store.scores[id]?.[p] || 0;
 const inReview = s => points(s.id, "activate") >= 3 && store.review[s.id];
 let phase, island, seenDay = day();
@@ -600,8 +609,8 @@ async function play(id) {   // from this card to the end of the list, then round
     const s = store.sentences.find(x => x.id === order[i]); selected = s.id; mark();
     for (let n = 0; n < +$("repeat").value; n++) {
       if (phase === "activate") {   // English, time to say it, then the Chinese
-        reveal(s.id, false); await speak(s, "en"); if (me !== run) return;
-        await wait(1.5 + s.zh.length * 0.25 + +$("pause").value); if (me !== run) return; reveal(s.id, true);
+        await speak(s, "en"); if (me !== run) return;
+        await wait(1.5 + s.zh.length * 0.25 + +$("pause").value); if (me !== run) return;
       }
       await speak(s, "zh"); if (me !== run) return;
       await wait(+$("pause").value); if (me !== run) return;
@@ -614,7 +623,7 @@ function relist() { const was = playing; stop(); list(arrange(selected)); if (wa
 /* ---------- scores ---------- */
 function setScore(id, p, n) {
   (store.scores[id] ??= {})[p] = n;
-  if (p === "activate" && n >= 3) store.review[id] ??= { due: day(1), days: 1 };
+  if (p === "activate" && n >= 3) store.review[id] ??= { due: day(), days: 0 };   // first review the same day
   persist();
 }
 function grade(id, n) {   // 1 = again today, 2 = tomorrow, 3 = twice the last gap, 4 = three times the last gap
@@ -663,15 +672,26 @@ function filters() {
   }
   return box;
 }
+/* The eye: shut hides the English in Immerse and the Chinese in Activate. It shuts again when you change tabs or reopen the app. */
+let eye = false;
 function fill(box, s) {
-  box.replaceChildren(); if (phase === "activate") box.append(make("div", "en", s.en));
-  if (phase === "immerse" || open.has(s.id)) { const z = make("div", "zh", s.zh); z.lang = "zh-CN"; box.append(z, make("div", "py", s.py)); if (phase === "immerse") box.append(make("div", "en", s.en)); }
+  const en = make("div", "en", s.en), zh = make("div", "zh", s.zh), py = make("div", "py", s.py), show = eye || open.has(s.id); zh.lang = "zh-CN";
+  box.replaceChildren(...phase === "immerse" ? [zh, py, ...show ? [en] : []] : [en, ...show ? [zh, py] : []]);
+}
+function turnEye(on) {
+  eye = on; open.clear(); $("eye").setAttribute("aria-pressed", on); $("eye").setAttribute("aria-label", (on ? "Hide" : "Show") + (phase === "immerse" ? " the English" : " the Chinese and pinyin"));
+}
+function tapEye() {
+  turnEye(!eye);
+  const rows = [...document.querySelectorAll(".row")], edge = document.querySelector("header").offsetHeight, keep = rows.find(r => r.getBoundingClientRect().bottom > edge), was = keep?.getBoundingClientRect().top;
+  for (const r of rows) fill(r.querySelector(".text"), store.sentences.find(s => s.id === r.dataset.id));
+  if (keep && scrollY > 0) scrollBy(0, keep.getBoundingClientRect().top - was);   // the rows change height, so hold the place on the screen
 }
 function reveal(id, on) { on ? open.add(id) : open.delete(id); const t = document.querySelector(`.row[data-id="${id}"] .text`); if (t) fill(t, store.sentences.find(s => s.id === id)); }
 function list(ids) {
   const rows = ids.map(id => store.sentences.find(s => s.id === id)); order = ids;
   $("main").replaceChildren(make("p", "note", phase === "immerse" ? "Listen and read. Score 3 or 4 to make a sentence available in Activate."
-    : pool().length ? "Say the Chinese, then tap the sentence to check. Score 3 or 4 to add it to your daily review." : "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
+    : pool().length ? "Say the Chinese, then tap the sentence or the eye to check. Score 3 or 4 to add it to your daily review." : "Nothing here yet. Score a sentence 3 or 4 in Immerse and it appears here."));
   if (pool().length) $("main").append(make("p", "label", "Show only these scores"), filters());
   if (pool().length && !rows.length) $("main").append(make("p", "note", "No sentences have the scores you picked."));
   rows.forEach((s, i) => {
@@ -688,7 +708,7 @@ function review() {
   if (!s) {
     const later = here().filter(inReview).map(x => store.review[x.id].due).filter(d => d > day()).sort(), n = later.filter(d => d === later[0]).length;
     card.append(make("div", "en", later.length ? "Done for today" : "No sentences in review yet"), make("p", "note", later.length
-      ? `Next review: ${later[0]}, ${n} sentence${n > 1 ? "s" : ""}.` : "Score a sentence 3 or 4 in Activate and it comes up here the next morning."));
+      ? `Next review: ${later[0]}, ${n} sentence${n > 1 ? "s" : ""}.` : "Score a sentence 3 or 4 in Activate and it comes up here right away."));
     return $("main").replaceChildren(card);
   }
   card.append(make("p", "note", `${queue.length} left today. Say it in Chinese.`), make("div", "en", s.en));
@@ -705,7 +725,7 @@ function review() {
   $("main").replaceChildren(card);
 }
 function draw() {
-  stop(); seenDay = day(); document.body.className = phase; $("player").hidden = phase === "review"; $("lockButton").hidden = phase === "review"; open.clear(); queue = null; shown = false; counts();
+  stop(); seenDay = day(); document.body.className = phase; $("player").hidden = phase === "review"; $("lockButton").hidden = $("eye").hidden = phase === "review"; turnEye(false); queue = null; shown = false; counts();
   phase === "review" ? review() : list(arrange(selected)); scrollTo(0, 0);
 }
 const remember = (k, v) => { store.set[k] = v; persist(); };
@@ -734,6 +754,7 @@ function lock(on) {
   if (on) stayOn(); else { awake?.release().catch(() => {}); awake = null; }
 }
 const room = () => $("slide").clientWidth - $("knob").offsetWidth - 8, slideTo = x => $("knob").style.transform = `translateX(${x}px)`;
+$("eye").onclick = tapEye;
 $("lockButton").onclick = () => lock(true);
 for (const type of ["touchstart", "touchmove"]) $("lock").addEventListener(type, e => e.preventDefault(), { passive: false });   // no scrolling or zooming underneath
 $("knob").onpointerdown = e => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, far: 0 }; $("knob").setPointerCapture(e.pointerId); };
